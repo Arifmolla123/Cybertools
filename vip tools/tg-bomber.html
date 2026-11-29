@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Hack - Quantum Engine</title>
+    <!-- Premium Cyber Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --primary-light: #827ffe;
+            --bg-dark: #0f1123;
+            --panel-bg: #16192e;
+            --text-color: #ffffff;
+            --text-muted: #7d8bb4;
+            --neon-glow: 0 0 20px rgba(108, 92, 231, 0.4);
+            --gradient-btn: linear-gradient(135deg, #6c5ce7, #827ffe);
+            --danger-btn: linear-gradient(135deg, #ff0055, #ff5500);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(rgba(108, 92, 231, 0.05) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(108, 92, 231, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            animation: gridMove 8s linear infinite;
+            z-index: 1;
+        }
+
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 30px 30px; }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--panel-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), var(--neon-glow);
+            border: 1px solid rgba(108, 92, 231, 0.2);
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .brand-logo {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-transform: uppercase;
+        }
+
+        .brand-logo span {
+            color: var(--primary-light);
+            text-shadow: 0 0 15px rgba(130, 127, 254, 0.8);
+        }
+
+        .brand-logo::before {
+            content: '⚔️';
+            font-size: 26px;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-color);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        input[type="text"], input[type="number"], textarea, select {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(125, 139, 180, 0.2);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 12px rgba(108, 92, 231, 0.4);
+        }
+
+        .media-box {
+            margin-top: 10px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px dashed rgba(108, 92, 231, 0.4);
+            border-radius: 10px;
+        }
+
+        .file-zone {
+            position: relative;
+            background: rgba(108, 92, 231, 0.05);
+            border: 1px dashed var(--primary-light);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--primary-light);
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .file-zone input[type="file"] {
+            position: absolute;
+            left: 0; top: 0; opacity: 0;
+            width: 100%; height: 100%;
+            cursor: pointer;
+        }
+
+        .btn-mini {
+            background: transparent;
+            border: 1px solid var(--primary-light);
+            color: var(--primary-light);
+            padding: 0 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .btn-mini:hover {
+            background: var(--primary-light);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(108, 92, 231, 0.6);
+        }
+
+        .action-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 15px;
+            background: var(--gradient-btn);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .btn-main:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+        .btn-stop {
+            width: 100%;
+            padding: 15px;
+            background: var(--danger-btn);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(255, 0, 85, 0.3);
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-stop:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+        .extra-section {
+            margin-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 15px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .tag-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tag {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+        .tag:hover { border-color: var(--primary-light); color: #fff; transform: translateY(-2px); }
+
+        .log-list { max-height: 90px; overflow-y: auto; list-style: none; font-size: 13px; }
+        .log-item {
+            padding: 8px 12px; background: rgba(0,0,0,0.1); margin-bottom: 5px;
+            border-radius: 6px; display: flex; justify-content: space-between;
+            border-left: 3px solid var(--primary-light);
+        }
+
+        .footer { text-align: center; margin-top: 25px; font-size: 13px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; }
+        .footer a { color: var(--primary-light); text-decoration: none; font-weight: 600; }
+
+        .toast {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: var(--gradient-btn); color: #fff; padding: 10px 25px;
+            border-radius: 8px; font-size: 14px; font-weight: 600; transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <!-- 🎵 Live Hosted Audio Engine -->
+    <audio id="bgAudio" autoplay loop preload="auto" muted>
+        <source src="https://pub-c5e31b5c22944d5e9d5ac612ffbd1568.r2.dev/best-hacker-music.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="container">
+
+        <div class="brand-header">
+            <div class="brand-logo">Bot<span>Hack</span></div>
+        </div>
+
+        <!-- Token Input -->
+        <div class="input-group">
+            <label>Bot Token Key</label>
+            <div class="input-wrapper">
+                <input type="text" id="botToken" placeholder="Enter bot token...">
+                <button class="btn-mini" onclick="checkBot()">Verify</button>
+            </div>
+            <div id="botStatus" style="font-size: 13px; margin-top: 5px; font-weight: 600;"></div>
+        </div>
+
+        <!-- User IDs -->
+        <div class="input-group">
+            <label>Target Chat/User IDs (Comma Separated)</label>
+            <div class="input-wrapper">
+                <input type="text" id="userIds" placeholder="e.g. 7810637734, 12345678">
+                <button class="btn-mini" onclick="saveData()">Secure</button>
+            </div>
+        </div>
+
+        <!-- Media Selector Module -->
+        <div class="input-group">
+            <label>Transmission & Media Type</label>
+            <select id="mediaType" onchange="switchMediaView()">
+                <option value="text">Pure Text Signal</option>
+                <option value="photo_url">Photo / Link Paste Mode</option>
+                <option value="photo_local">Photo / File Upload Mode</option>
+            </select>
+
+            <div id="mediaBox" class="media-box" style="display: none;">
+                <input type="text" id="fileUrl" placeholder="Paste direct file URL here...">
+                <div class="file-zone" id="fileUploadWrapper" style="display: none;">
+                    <span id="uploadLabel">📁 Select Media File From Device</span>
+                    <input type="file" id="fileLocal" onchange="showName()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Loop Settings Hub -->
+        <div class="input-group grid-2">
+            <div>
+                <label>Message Count</label>
+                <input type="number" id="msgCount" value="100" min="1">
+            </div>
+            <div>
+                <label>Delay (Seconds)</label>
+                <input type="number" id="loopDelay" value="0.1" min="0.1" step="0.1">
+            </div>
+        </div>
+
+        <!-- Payload Text Area -->
+        <div class="input-group">
+            <label>Text Payload (Message/Caption)</label>
+            <textarea id="messageText" rows="2" placeholder="Enter core message content..."></textarea>
+        </div>
+
+        <!-- Shortcuts -->
+        <div class="extra-section">
+            <div class="section-title">Quick Shortcuts</div>
+            <div class="tag-group">
+                <div class="tag" onclick="addText('✨ 🄷🄴🄻🄻🄾 ✨')">⚡ Gaming Font</div>
+                <div class="tag" onclick="addText('◢◤ QUANTUM PUSH ACTIVE ◢◤')">🛡️ Status Text</div>
+                <div class="tag" onclick="addText('⚡ Hacking Cyber ⚡\n━━━━━━━━━━━━━━━━━━━━\n')">👑 Signature</div>
+                <div class="tag" onclick="grabClipboard()">📋 Grab Target ID</div>
+            </div>
+        </div>
+
+        <!-- Double Action Controls -->
+        <div class="action-container">
+            <button class="btn-main" id="startBtn" onclick="startBroadcast()">Execute Broadcast</button>
+            <button class="btn-stop" id="stopBtn" onclick="stopBroadcast()">❌ Stop Broadcast</button>
+        </div>
+
+        <!-- Dynamic Logs Dashboard -->
+        <div class="extra-section">
+            <div class="section-title">Activity Console Logs</div>
+            <ul class="log-list" id="logList">
+                <li style="color: var(--text-muted); font-size: 12px;">System loaded. Signal engine ready.</li>
+            </ul>
+        </div>
+
+        <!-- Developer Label Details -->
+        <div class="footer">
+            Developer: <a href="https://t.me/The_Dark_Mamun" target="_blank">Hacking Cyber - Arif</a>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Signal Dispatched!</div>
+
+    <script>
+        const audio = document.getElementById('bgAudio');
+        let audioActivated = false;
+        let shouldStop = false; 
+
+        function activateAudioEngine() {
+            if (audioActivated) return;
+            audio.muted = false;
+            audio.volume = 0.0;
+            audio.play().then(() => {
+                audioActivated = true;
+                let fadeInterval = setInterval(() => {
+                    if (audio.volume < 0.35) audio.volume = Math.min(audio.volume + 0.05, 0.35);
+                    else clearInterval(fadeInterval);
+                }, 100);
+            }).catch(err => console.log(err));
+        }
+
+        document.addEventListener('click', activateAudioEngine, { once: true });
+        document.addEventListener('touchstart', activateAudioEngine, { once: true });
+
+        window.onload = function() {
+            if(localStorage.getItem('f_token')) document.getElementById('botToken').value = localStorage.getItem('f_token');
+            if(localStorage.getItem('f_ids')) document.getElementById('userIds').value = localStorage.getItem('f_ids');
+            loadLogs();
+            audio.play().catch(() => console.log("Buffering..."));
+        };
+
+        function saveData() {
+            localStorage.setItem('f_token', document.getElementById('botToken').value);
+            localStorage.setItem('f_ids', document.getElementById('userIds').value);
+            showToast("Configurations Secured!");
+        }
+
+        function switchMediaView() {
+            const mode = document.getElementById('mediaType').value;
+            const box = document.getElementById('mediaBox');
+            const urlInput = document.getElementById('fileUrl');
+            const uploadWrapper = document.getElementById('fileUploadWrapper');
+
+            if(mode === 'text') { box.style.display = 'none'; urlInput.style.display = 'none'; uploadWrapper.style.display = 'none'; }
+            else if(mode === 'photo_url') { box.style.display = 'block'; urlInput.style.display = 'block'; uploadWrapper.style.display = 'none'; }
+            else if(mode === 'photo_local') { box.style.display = 'block'; urlInput.style.display = 'none'; uploadWrapper.style.display = 'block'; }
+        }
+
+        function showName() {
+            const file = document.getElementById('fileLocal').files[0];
+            if(file) document.getElementById('uploadLabel').innerText = `✅ Loaded: ${file.name}`;
+        }
+
+        function addText(text) { document.getElementById('messageText').value += text; }
+
+        async function grabClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if(text.trim()) { document.getElementById('userIds').value = text.trim(); showToast("ID Grabbed!"); }
+            } catch (err) { showToast("Clipboard blocked."); }
+        }
+
+        async function checkBot() {
+            const token = document.getElementById('botToken').value;
+            const statusDiv = document.getElementById('botStatus');
+            if(!token) return showToast("Insert Token!");
+
+            statusDiv.innerText = "Analyzing core...";
+            try {
+                let response = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+                let data = await response.json();
+                if(data.ok) {
+                    statusDiv.style.color = "#39ff14";
+                    statusDiv.innerText = `📡 Connected: @${data.result.username}`;
+                } else {
+                    statusDiv.style.color = "#ff007f";
+                    statusDiv.innerText = "❌ Denied";
+                }
+            } catch(e) { statusDiv.innerText = "Error linking."; }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function stopBroadcast() {
+            shouldStop = true;
+            showToast("Stopping process loop safely...");
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('startBtn').innerText = 'Execute Broadcast';
+        }
+
+        // 🚀 ULTRA-SPEED QUANTUM MULTI-THREAD ENGINE (No Blocking Loop)
+        async function startBroadcast() {
+            const token = document.getElementById('botToken').value;
+            const rawIds = document.getElementById('userIds').value;
+            const message = document.getElementById('messageText').value;
+            const mediaType = document.getElementById('mediaType').value;
+            
+            const loopCount = parseInt(document.getElementById('msgCount').value) || 1;
+            const userDelay = parseFloat(document.getElementById('loopDelay').value) * 1000 || 100; // Default super fast 0.1s delay
+
+            if(!token || !rawIds) return showToast("Parameters missing!");
+
+            const idArray = rawIds.split(',').map(id => id.trim());
+            const maxTotalMessages = idArray.length * loopCount; 
+            let successCount = 0;
+            let currentMessageNumber = 0;
+            shouldStop = false;
+
+            document.getElementById('stopBtn').style.display = 'block';
+            document.getElementById('startBtn').innerText = `🔄 Dispatching: 0 / ${maxTotalMessages}`;
+
+            // Quantum Engine: Fires promises in chunks to prevent Telegram's sequential loop blocking
+            for (let i = 0; i < loopCount; i++) {
+                if (shouldStop) break;
+
+                // Create a parallel pipeline batch
+                let dispatchBatch = idArray.map(async (chat_id) => {
+                    if(!chat_id || shouldStop) return;
+                    
+                    currentMessageNumber++;
+                    // Dynamic live counter updates without freezing DOM
+                    document.getElementById('startBtn').innerText = `🔄 Dispatching: ${currentMessageNumber} / ${maxTotalMessages}`;
+
+                    let formData = new FormData();
+                    let url = `https://api.telegram.org/bot${token}/sendMessage`;
+                    
+                    // Anti-Spam Encryption Signature Bypass
+                    const antiSpamToken = "\n\n[ID: #" + Math.floor(100000 + Math.random() * 900000) + "]";
+                    const encMessage = message + antiSpamToken;
+
+                    formData.append('chat_id', chat_id);
+
+                    if(mediaType === 'text') {
+                        formData.append('text', encMessage);
+                    } else if(mediaType === 'photo_url') {
+                        url = `https://api.telegram.org/bot${token}/sendPhoto`;
+                        formData.append('photo', document.getElementById('fileUrl').value);
+                        formData.append('caption', encMessage);
+                    } else if(mediaType === 'photo_local') {
+                        url = `https://api.telegram.org/bot${token}/sendPhoto`;
+                        const localFile = document.getElementById('fileLocal').files[0];
+                        if(!localFile) return;
+                        formData.append('photo', localFile);
+                        formData.append('caption', encMessage);
+                    }
+
+                    // Quantum Direct Pipeline: Ignores server response lag, dispatches next thread immediately!
+                    fetch(url, { method: 'POST', body: formData })
+                    .then(res => res.json())
+                    .then(data => { if(data.ok) successCount++; })
+                    .catch(err => console.log("Stream dropped: Pipeline force skipped"));
+                });
+
+                // Executes the whole batch in parallel instantly
+                await Promise.all(dispatchBatch);
+
+                // Hyper Delay Cooldown (0.1s to 1s)
+                await new Promise(resolve => setTimeout(resolve, userDelay));
+            }
+
+            // Instantly reset view once trigger is sent out
+            setTimeout(() => {
+                document.getElementById('stopBtn').style.display = 'none';
+                document.getElementById('startBtn').innerText = 'Execute Broadcast';
+                if(navigator.vibrate) navigator.vibrate([60, 40, 60]);
+                showToast(`Transmission Sent! check your bot`);
+                addLog(currentMessageNumber, maxTotalMessages);
+            }, 1000);
+        }
+
+        function addLog(success, total) {
+            const time = new Date().toLocaleTimeString();
+            let logs = JSON.parse(localStorage.getItem('f_logs')) || [];
+            logs.unshift({ time, info: `Quantum Stream Sent: [${success}/${total}]` });
+            if(logs.length > 3) logs.pop();
+            localStorage.setItem('f_logs', JSON.stringify(logs));
+            loadLogs();
+        }
+
+        function loadLogs() {
+            let logs = JSON.parse(localStorage.getItem('f_logs')) || [];
+            const container = document.getElementById('logList');
+            if(logs.length === 0) return;
+            container.innerHTML = '';
+            logs.forEach(log => {
+                container.innerHTML += `<li class="log-item">
+                    <span>⚙️ ${log.info}</span>
+                    <span style="color:var(--primary-light); font-weight:bold;">${log.time}</span>
+                </li>`;
+            });
+        }
+    </script>
+</body>
+</html>
