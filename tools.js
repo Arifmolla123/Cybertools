@@ -158,9 +158,9 @@ window.VIP_TOOLS = [
     url: "vip tools/Video-Downloader.html"
   },
   {
-    title: "Bot Hack",
+    title: "TG Bot Hack",
     desc: "Hack bots with Telegram bot tokens and chat IDs",
-    icon: "fas fa-telegram-plane",
+    icon: "fab fa-telegram-plane",
     url: "vip tools/tg-bomber.html"
   }
   
