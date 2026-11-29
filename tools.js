@@ -152,10 +152,16 @@ window.VIP_TOOLS = [
     url: "vip tools/public-bomber.html"
   },
   {
-    title: "Video Dawnloader",
+    title: "Video Downloader",
     desc: "YT, FB, IG,Tiktok downloader tools",
     icon: "fas fa-download",
     url: "vip tools/Video-Downloader.html"
+  },
+  {
+    title: "Bot Hack",
+    desc: "Hack bots with Telegram bot tokens and chat IDs",
+    icon: "fas fa-telegram-plane",
+    url: "vip tools/tg-bomber.html"
   }
   
 
