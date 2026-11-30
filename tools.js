@@ -107,7 +107,7 @@ window.VIP_TOOLS = [
     title: "Premium Apps",
     desc: "Premium tools and customized resource collection",
     icon: "fas fa-cubes",
-    url: "vip tools/hacking app html/app bar.html"
+    url: "https://bestsite.is-best.net/index.php?i=1"
   },
   {
     title: "IP Tracker",
