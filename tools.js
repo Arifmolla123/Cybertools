@@ -119,13 +119,13 @@ window.VIP_TOOLS = [
     title: "Cyber Bomber",
     desc: "Send unlimited OTP from here",
     icon: "fas fa-bomb",
-    url: "https://vip-tools-backend.onrender.com/hard_bomber/"
+    url: "https://vip-tools-backend-zsky.onrender.com/hard_bomber/"
   },
   {
     title: "Cyber Phish",
     desc: "Hack the account by luring the victim",
     icon: "fas fa-user-secret",
-    url: "https://vip-tools-backend.onrender.com/phis"
+    url: "https://vip-tools-backend-zsky.onrender.com/phis"
   },
   {
     title: "Telegram Tracker",
@@ -137,7 +137,7 @@ window.VIP_TOOLS = [
     title: "Cyber SPY",
     desc: "Link-based info: photos, audio, mobile info",
     icon: "fas fa-smile",
-    url: "https://vip-tools-backend.onrender.com/spy"
+    url: "https://vip-tools-backend-zsky.onrender.com/spy"
   },
    {
   "title": "FF info",
