@@ -2,7 +2,7 @@
 window.CATEGORIES = [
    {
     name: "Fantastic",
-    icon: "fas fa-happy",
+    icon: "fas fa-magic",
     url: "category.html?cat=Fantastic"
   },
   {
