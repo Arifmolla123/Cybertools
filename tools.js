@@ -1,5 +1,10 @@
 
 window.CATEGORIES = [
+   {
+    name: "Fantastic",
+    icon: "fas fa-happy",
+    url: "category.html?cat=Fantastic"
+  },
   {
     name: "Network",
     icon: "fas fa-wifi",
@@ -56,11 +61,11 @@ window.TOOLS = [
     category: "System"
   },
   {
-    title: "URL Shortener",
-    desc: "Convert long URLs into short links instantly",
-    icon: "fas fa-link",
-    url: "tools/url-shortner.html",
-    category: "Web"
+    title: "Magic Mirror",
+    desc: "Tap Start camera, wave your hand, and tap for access granted.",
+    icon: "fas fa-magic",
+    url: "tools/fantasi/1.html",
+    category: "Fantastic"
   },
   {
     title: "QR Code Scan/Generate",
