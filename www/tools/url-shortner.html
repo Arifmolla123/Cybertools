@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title> URL Shortener | Sp.me</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', sans-serif;
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(2px);
+            border-radius: 40px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.2);
+            max-width: 800px;
+            width: 100%;
+            padding: 35px 30px;
+            transition: 0.3s;
+        }
+
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #0f2027, #2c5364);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .sub {
+            color: #4a627a;
+            margin-bottom: 28px;
+            border-left: 4px solid #2c5364;
+            padding-left: 15px;
+            font-weight: 500;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1e2f4a;
+            font-size: 0.85rem;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 40px;
+            transition: 0.2s;
+            background: white;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #2c5364;
+            box-shadow: 0 0 0 3px rgba(44,83,100,0.2);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+
+        .btn {
+            background: linear-gradient(95deg, #1f4e6e, #2c5364);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+            text-align: center;
+        }
+
+        .btn-secondary {
+            background: #94a3b8;
+        }
+
+        .btn-secondary:hover {
+            background: #6c7e97;
+            transform: translateY(-2px);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+
+        .result-card {
+            background: #f8fafc;
+            border-radius: 28px;
+            padding: 20px;
+            margin-top: 25px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-item {
+            background: white;
+            border-radius: 24px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .short-link {
+            flex: 2;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .short-link a {
+            color: #1f4e6e;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .copy-btn {
+            background: #eef2ff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            color: #1f4e6e;
+        }
+
+        .copy-btn:hover {
+            background: #d9e6f5;
+        }
+
+        .original-link {
+            font-size: 0.8rem;
+            color: #5a6e8a;
+            word-break: break-all;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            background: #eef2ff;
+            border-radius: 24px;
+            padding: 18px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: #2d3748;
+        }
+
+        .info-box h3 {
+            font-size: 1rem;
+            margin-bottom: 8px;
+            color: #1e2f4a;
+        }
+
+        .info-box ol {
+            margin-left: 20px;
+            line-height: 1.6;
+        }
+
+        hr {
+            margin: 20px 0;
+            border: none;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 550px) {
+            .glass-card { padding: 25px 20px; }
+            .result-item { flex-direction: column; align-items: flex-start; }
+            .copy-btn { width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="glass-card">
+    <h1> URL Shortener</h1>
+    <div class="sub">Shorten large links, share easily — copy with one click</div>
+
+    <div class="input-group">
+        <label>🔗 Give your long link</label>
+        <input type="text" id="longUrl" class="url-input" placeholder="https://example.com/Very/Long/Link">
+    </div>
+
+    <div class="button-group">
+        <button class="btn" id="shortenBtn">⚡ Shorten</button>
+        <button class="btn btn-secondary" id="clearAllBtn">🗑️ Delete history</button>
+    </div>
+
+    <div id="historyContainer" class="result-card">
+        <div style="text-align: center; padding: 20px; color: #94a3b8;">✨ Your shortened link will appear here.</div>
+    </div>
+
+    <hr>
+
+    <div class="info-box">
+        <h3>📘 How to use?</h3>
+        <ol>
+            <li>Enter your long link in the box. (https:// Start with) </li>
+            <li><strong>“Shorten”</strong> Click the button. </li>
+            <li>Your short link will be created below. <strong>“Copy link”</strong> Clicking the button will copy it to the clipboard.</li>
+            <li>Send the short link to anyone. When they click on the link, they will be taken to the real link.</li>
+            <li>All the links you create are stored here (the browser's localStorage). <strong>“Delete history”</strong> You can delete it by clicking the button.</li>
+       
+        </ol>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const STORAGE_KEY = 'smart_shortener_history';
+        let historyList = [];
+
+        const longUrlInput = document.getElementById('longUrl');
+        const shortenBtn = document.getElementById('shortenBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const historyContainer = document.getElementById('historyContainer');
+
+        // 🔄 লোকাল স্টোরেজ থেকে ইতিহাস লোড
+        function loadHistory() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    historyList = JSON.parse(stored);
+                } catch(e) { historyList = []; }
+            } else {
+                historyList = [];
+            }
+            renderHistory();
+        }
+
+        function saveHistory() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(historyList));
+        }
+
+        function renderHistory() {
+            if (!historyList.length) {
+                historyContainer.innerHTML = `<div style="text-align: center; padding: 20px; color: #94a3b8;">✨ No links have been shortened yet.</div>`;
+                return;
+            }
+            let html = '';
+            // নতুন থেকে পুরাতন (reverse order দেখাতে)
+            [...historyList].reverse().forEach(item => {
+                html += `
+                    <div class="result-item">
+                        <div class="short-link">
+                            🔗 <a href="${item.shortUrl}" target="_blank">${item.shortUrl}</a>
+                        </div>
+                        <button class="copy-btn" data-url="${item.shortUrl}">📋 Copy link</button>
+                        <div class="original-link">Original link: ${truncate(item.original, 80)}</div>
+                    </div>
+                `;
+            });
+            historyContainer.innerHTML = html;
+
+            // কপি বাটনে ইভেন্ট লিসেনার যোগ
+            document.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const url = btn.getAttribute('data-url');
+                    copyToClipboard(url);
+                });
+            });
+        }
+
+        function truncate(str, len) {
+            if (str.length <= len) return str;
+            return str.slice(0, len) + '...';
+        }
+
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                alert('✅ Link copied!\n\n' + text);
+            } catch(e) {
+                alert('❌ Copy failed, but you can copy manually:\n' + text);
+            }
+        }
+
+        // 🔗 মূল শর্ট ফাংশন (Spoo.me API V1 ব্যবহার করে)
+        async function shortenUrl() {
+            let original = longUrlInput.value.trim();
+            if (!original) {
+                alert('Please provide a link (with https:// or http://)');
+                return;
+            }
+
+            // প্রোটোকল না থাকলে যোগ করে দেই
+            if (!original.startsWith('http://') && !original.startsWith('https://')) {
+                original = 'https://' + original;
+            }
+
+            // চেক: ইতিহাসে ইতিমধ্যে আছে কিনা
+            const already = historyList.find(item => item.original === original);
+            if (already) {
+                alert(`This link has already been shortened:\n${already.shortUrl}`);
+                return;
+            }
+
+            // লোডার ইফেক্ট
+            const btn = shortenBtn;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<span class="loader"></span> Shorting...`;
+            btn.disabled = true;
+
+            try {
+                // Spoo.me API V1 কল (কোনো API Key লাগে না)
+                const apiUrl = `https://spoo.me/api/v1/shorten`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        long_url: original
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const shortUrl = data.short_url;
+
+                if (!shortUrl) {
+                    throw new Error('API response did not contain a short URL.');
+                }
+
+                // নতুন এন্ট্রি যোগ
+                historyList.unshift({
+                    original: original,
+                    shortUrl: shortUrl,
+                    timestamp: Date.now()
+                });
+                saveHistory();
+                renderHistory();
+                longUrlInput.value = '';
+                alert('✅ Success! Short link created. Copy from the list below.');
+            } catch (err) {
+                console.error(err);
+                alert(`❌ Failed to short. (${err.message})\n\nMake sure the link is correct and the network is fine.`);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function clearAllHistory() {
+            if (confirm('Delete all short link history? (This will only delete your browser data, previous short links will no longer work.)')) {
+                historyList = [];
+                saveHistory();
+                renderHistory();
+                alert('The history has been completely deleted.');
+            }
+        }
+
+        shortenBtn.addEventListener('click', shortenUrl);
+        clearAllBtn.addEventListener('click', clearAllHistory);
+        loadHistory();
+
+        // এন্টার কী চাপলেও শর্ট হবে
+        longUrlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') shortenUrl();
+        });
+    })();
+</script>
+</body>
+</html>
