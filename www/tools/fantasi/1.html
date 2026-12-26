@@ -1,1 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Magic Mirror + Hacking Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:#020604; color:#eafff1; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  button { min-height:44px; font:inherit; cursor:pointer; }
+  #stage { position:fixed; inset:0; height:100dvh; overflow:hidden; background:radial-gradient(120% 90% at 50% 0%, #0a2e1a 0%, #03130a 45%, #010402 100%); touch-action:none; }
+  #cam { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; filter:saturate(1.15) contrast(1.05); }
+  #stage.camera-on #cam { display:block; }
+  #cam.back { transform:none; }
+  #fx { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(90% 75% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
 
+  /* ---------- HUD panels ---------- */
+  .hud { position:absolute; z-index:5; pointer-events:none; font-family:"JetBrains Mono", ui-monospace, monospace; }
+  #panel { top:calc(10px + env(safe-area-inset-top,0px)); left:10px; width:min(240px, 58vw);
+    background:rgba(2,18,9,.62); border:1px solid rgba(57,255,140,.55); border-radius:10px; padding:10px 12px;
+    box-shadow:0 0 18px rgba(57,255,140,.25), inset 0 0 24px rgba(57,255,140,.06); will-change:transform; }
+  #panel h2 { margin:0 0 6px; font-family:Orbitron, sans-serif; font-size:13px; letter-spacing:.14em; color:#39ff8c; }
+  #panel .lines { font-size:10.5px; line-height:1.55; color:#b9ffd4; white-space:pre-line; min-height:64px; }
+  .meter { height:6px; margin-top:8px; background:rgba(57,255,140,.18); border-radius:3px; overflow:hidden; }
+  .meter i { display:block; height:100%; width:20%; background:linear-gradient(90deg,#0f9d58,#39ff8c,#d2ffe2); border-radius:3px; transition:width .25s linear; }
+  #panel .pct { font-size:10px; color:#39ff8c; margin-top:4px; letter-spacing:.1em; }
+  #stats { top:calc(10px + env(safe-area-inset-top,0px)); right:10px; text-align:right; font-size:10.5px; line-height:1.7; color:#8fffc0;
+    background:rgba(2,18,9,.5); border:1px solid rgba(57,255,140,.35); border-radius:10px; padding:8px 10px; will-change:transform; }
+  #stats b { color:#eafff1; }
+  #status { left:50%; transform:translateX(-50%); bottom:calc(198px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:max-content; max-width:92vw; text-align:center; font-size:12px; line-height:1.4; letter-spacing:.04em; color:#d9ffe8;
+    background:rgba(2,18,9,.72); border:1px solid rgba(57,255,140,.45); padding:8px 14px; border-radius:16px; }
+  @media (max-width:560px){ #stats{ display:none; } #panel{ width:min(215px,62vw);} }
+
+  /* ---------- Access granted ---------- */
+  #granted { position:absolute; inset:0; z-index:8; display:grid; place-items:center; pointer-events:none; opacity:0; }
+  #granted.show { animation:granted 2.4s ease forwards; }
+  #granted .box { text-align:center; padding:26px 30px; border:2px solid #39ff8c; border-radius:16px;
+    background:rgba(2,24,12,.78); box-shadow:0 0 60px rgba(57,255,140,.55), inset 0 0 40px rgba(57,255,140,.15); }
+  #granted .big { font-family:Orbitron,sans-serif; font-weight:900; font-size:clamp(30px,9vw,64px); letter-spacing:.08em; color:#39ff8c; text-shadow:0 0 24px rgba(57,255,140,.9); }
+  #granted .sub { font-family:"JetBrains Mono",monospace; font-size:12px; letter-spacing:.3em; color:#d2ffe2; margin-top:8px; }
+  @keyframes granted { 0%{opacity:0; transform:scale(.85);} 12%{opacity:1; transform:scale(1.03);} 20%{transform:scale(1);} 80%{opacity:1;} 100%{opacity:0; transform:scale(1.02);} }
+  #flash { position:absolute; inset:0; z-index:7; pointer-events:none; background:#39ff8c; opacity:0; }
+  #flash.go { animation:flash .45s ease; }
+  @keyframes flash { 0%{opacity:.35;} 100%{opacity:0;} }
+
+  /* ---------- Controls ---------- */
+  #controls { position:absolute; z-index:9; left:0; right:0; bottom:0; display:none; flex-direction:column; gap:8px;
+    padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  #stage.live #controls { display:flex; }
+  .row { display:flex; gap:8px; justify-content:center; align-items:stretch; flex-wrap:wrap; }
+  .btn { border:1px solid rgba(57,255,140,.6); background:rgba(2,24,12,.72); color:#d9ffe8; border-radius:999px;
+    padding:9px 14px; font-weight:700; font-size:13.5px; }
+  .btn:active { transform:scale(.97); }
+  .btn.primary { background:linear-gradient(135deg,#0f9d58,#39ff8c); color:#02130a; border-color:transparent; box-shadow:0 6px 24px rgba(57,255,140,.45); }
+  .btn.small { padding:9px 12px; }
+  #flipBtn { display:none; }
+  #stage.camera-on #flipBtn { display:block; }
+  .btn.fire { border-color:rgba(255,150,50,.7); color:#ffe3c2; background:rgba(36,14,2,.72); }
+  .seg { display:flex; background:rgba(2,18,9,.72); border:1px solid rgba(57,255,140,.5); border-radius:999px; padding:3px; }
+  .seg button { border:0; background:transparent; color:#b9ffd4; border-radius:999px; padding:8px 14px; font-weight:700; font-size:13px; min-height:38px; }
+  .seg button[aria-pressed="true"] { background:#39ff8c; color:#02130a; }
+
+  /* ---------- Start card ---------- */
+  #start { position:absolute; z-index:10; inset:0; display:grid; align-items:end; padding:16px 14px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  #start.hide { display:none; }
+  .card { max-width:520px; width:100%; margin:0 auto; background:rgba(3,16,9,.82); border:1px solid rgba(57,255,140,.5);
+    border-radius:22px; padding:22px 20px 18px; backdrop-filter:blur(8px); box-shadow:0 24px 60px rgba(0,0,0,.6), 0 0 40px rgba(57,255,140,.15); }
+  .card h1 { margin:0 0 8px; font-family:Orbitron,sans-serif; font-weight:900; font-size:clamp(24px,6.5vw,36px); line-height:1.15; letter-spacing:.02em; }
+  .card h1 .g { color:#39ff8c; text-shadow:0 0 18px rgba(57,255,140,.7); }
+  .card h1 .f { color:#ffb347; text-shadow:0 0 18px rgba(255,140,0,.7); }
+  .card p { margin:0 0 14px; color:#c9f5da; font-size:15px; line-height:1.55; }
+  .tips { display:grid; gap:7px; margin:0 0 16px; padding:0; list-style:none; font-size:13.5px; color:#a9e8c2; }
+  .tips li { display:flex; gap:9px; align-items:flex-start; }
+  .tips .dot { flex:0 0 auto; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800;
+    background:rgba(57,255,140,.16); color:#39ff8c; border:1px solid rgba(57,255,140,.5); margin-top:1px; }
+  .card .btn { width:100%; font-size:16px; padding:14px 18px; }
+  .card .btn + .btn { margin-top:9px; }
+  #camError { display:none; margin:12px 0 0; padding:11px 13px; border-radius:12px; font-size:13.5px; line-height:1.5;
+    background:rgba(60,16,4,.75); border:1px solid rgba(255,150,50,.6); color:#ffe3c2; }
+  #camError.show { display:block; }
+  .fine { margin:14px 0 0 !important; font-size:12px !important; color:#7fb894 !important; text-align:center; }
+  @media (prefers-reduced-motion: reduce){ #granted.show{ animation-duration:.01s; } }
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Magic mirror and hacking screen">
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="fx"></canvas>
+  <div class="vignette"></div>
+  <div id="flash"></div>
+
+  <section class="hud" id="panel" aria-live="polite">
+    <h2 id="panelTitle">SYSTEM SCAN</h2>
+    <div class="lines" id="panelLines"></div>
+    <div class="meter"><i id="meterFill"></i></div>
+    <div class="pct" id="meterPct">SCANNING… 0%</div>
+  </section>
+
+  <aside class="hud" id="stats">
+    <div>MODE <b id="statMode">PREVIEW</b></div>
+    <div>SIGNAL <b id="statSignal">--%</b></div>
+    <div>HAND <b id="statHand">NOT SEEN</b></div>
+  </aside>
+
+  <div class="hud" id="status">Tap “Start camera” to begin</div>
+
+  <div id="granted" aria-hidden="true">
+    <div class="box">
+      <div class="big">ACCESS<br>GRANTED</div>
+      <div class="sub">IDENTITY VERIFIED ✓</div>
+    </div>
+  </div>
+
+  <nav id="controls" aria-label="Effects controls">
+    <div class="row">
+      <div class="seg" role="group" aria-label="Effect mode">
+        <button type="button" data-mode="both" aria-pressed="true">Both</button>
+        <button type="button" data-mode="magic" aria-pressed="false">🔥 Magic</button>
+        <button type="button" data-mode="hack" aria-pressed="false">💻 Hack</button>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="prevBtn" aria-label="Previous panel">◀ Panel</button>
+      <button type="button" class="btn primary" id="accessBtn">Tap = Access ✓</button>
+      <button type="button" class="btn" id="nextBtn" aria-label="Next panel">Panel ▶</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn fire small" id="photoBtn">📸 Photo</button>
+      <button type="button" class="btn small" id="flipBtn">🔄 Flip</button>
+      <button type="button" class="btn small" id="fullBtn">⛶ Full</button>
+      <button type="button" class="btn small" id="soundBtn" aria-pressed="true">🔊</button>
+      <button type="button" class="btn small" id="endBtn">✕ End</button>
+    </div>
+  </nav>
+
+  <section id="start">
+    <div class="card">
+      <h1><span class="f">Magic Mirror</span> +<br><span class="g">Hacking Screen</span></h1>
+      <p>Stand in front of your phone camera. Fire wings will appear behind you, green code will rain down, and waving your hand will flip the hacking panels.</p>
+      <ul class="tips">
+        <li><span class="dot">1</span><span>Tap <b>Start camera</b> and choose <b>Allow</b> when your phone asks.</span></li>
+        <li><span class="dot">2</span><span>Use good light and hold the phone a little away from you.</span></li>
+        <li><span class="dot">3</span><span><b>Wave fast</b> for lightning. <b>Tap or pinch</b> for ACCESS GRANTED. Flip and Full buttons are inside.</span></li>
+      </ul>
+      <button type="button" class="btn primary" id="startCamBtn">📷 Start camera</button>
+      <button type="button" class="btn" id="startDemoBtn">▶ Try demo without camera</button>
+      <p id="camError" role="alert"></p>
+      <p class="fine">Just a fun movie-style demo — it does not hack anything. Your camera picture stays on your phone.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var stage=document.getElementById('stage'), video=document.getElementById('cam'),
+      canvas=document.getElementById('fx'), ctx=canvas.getContext('2d'),
+      startEl=document.getElementById('start'), statusEl=document.getElementById('status'),
+      panelTitle=document.getElementById('panelTitle'), panelLines=document.getElementById('panelLines'),
+      meterFill=document.getElementById('meterFill'), meterPct=document.getElementById('meterPct'),
+      statMode=document.getElementById('statMode'), statSignal=document.getElementById('statSignal'),
+      statHand=document.getElementById('statHand'), grantedEl=document.getElementById('granted'),
+      flashEl=document.getElementById('flash'), camError=document.getElementById('camError');
+
+  var W=0,H=0,DPR=1, mode='both', live=false, cameraOn=false, soundOn=true;
+  var cursor={x:.5,y:.45,tx:.5,ty:.45,seen:false,lastSeen:0}, trail=[];
+  var facing='user', energy=0, quality=1, frameEMA=16, frameN=0, panelEl=document.getElementById('panel'), statsEl=document.getElementById('stats');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- panels ---------- */
+  var PANELS=[
+    {t:'SYSTEM SCAN', verb:'SCANNING', lines:['> camera ......... ONLINE','> face match ..... 98.7%','> motion sensor .. ACTIVE','> light level .... GOOD']},
+    {t:'FIREWALL', verb:'BYPASSING', lines:['> port 443 ....... OPEN','> port 8080 ...... OPEN','> firewall ....... BYPASSED','> trace .......... BLOCKED']},
+    {t:'DATA STREAM', verb:'DOWNLOADING', lines:['> packets ........ 1,204/s','> encryption ..... AES-256','> channel ........ SECURE','> speed .......... 940 Mbps']},
+    {t:'FIRE WINGS', verb:'CHARGING', lines:['> wing power ..... RISING','> fire aura ...... STABLE','> energy ......... 87%','> flight mode .... READY']},
+    {t:'IDENTITY', verb:'VERIFYING', lines:['> subject ........ DETECTED','> voice print .... MATCHED','> clearance ...... LEVEL 9','> status ......... TRUSTED']}
+  ];
+  var panelIdx=0, panelProgress=0;
+  function showPanel(i, announce){
+    panelIdx=((i%PANELS.length)+PANELS.length)%PANELS.length;
+    panelProgress=0;
+    panelTitle.textContent=PANELS[panelIdx].t;
+    var lines=PANELS[panelIdx].lines;
+    if(panelIdx===0 && !cameraOn) lines=['> mode ........... DEMO','> camera ......... OFF','> touch sensor ... ACTIVE','> effects ........ READY'];
+    panelLines.textContent=lines.join('\n');
+    if(announce) setStatus('Panel: '+PANELS[panelIdx].t+' — wave again or tap');
+    beep(660,.06,'square',.04);
+  }
+  function setStatus(s){ statusEl.textContent=s; }
+  function showWaiting(){
+    panelTitle.textContent='SYSTEM STANDBY';
+    panelLines.textContent=['> camera ......... WAITING','> face match ..... —','> motion sensor .. —','> light level .... —'].join('\n');
+    meterFill.style.width='0%'; meterPct.textContent='WAITING TO START…';
+    statSignal.textContent='--%';
+  }
+
+  /* ---------- sound ---------- */
+  var audioCtx=null;
+  function beep(freq,dur,type,vol){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain(), t=audioCtx.currentTime;
+      o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+      g.gain.setValueAtTime(vol||.06,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur);
+    }catch(e){}
+  }
+  function grantedSound(){ beep(523,.14,'sine',.09); setTimeout(function(){beep(784,.16,'sine',.09);},110);
+    setTimeout(function(){beep(1046,.3,'sine',.1);},230); }
+
+  /* ---------- sizing ---------- */
+  function resize(){
+    W=stage.clientWidth; H=stage.clientHeight;
+    DPR=Math.min(window.devicePixelRatio||1, W<700?1.15:1.5);
+    canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    buildRain();
+  }
+  window.addEventListener('resize',resize);
+
+  /* ---------- matrix rain ---------- */
+  var rain=[], CHARS='01アイウエオカキクケコサシスセソタチツテト<>/\\|=+*';
+  function buildRain(){
+    rain=[]; var n=Math.max(10,Math.floor(Math.min(34,W/30)*quality));
+    for(var i=0;i<n;i++) rain.push({x:(i+.5)*(W/n), y:Math.random()*H, s:1.4+Math.random()*3.2,
+      len:5+Math.floor(Math.random()*9), ch:CHARS[Math.floor(Math.random()*CHARS.length)]});
+  }
+  function drawRain(dt){
+    ctx.save(); ctx.font='700 15px "JetBrains Mono", monospace'; ctx.textAlign='center';
+    for(var i=0;i<rain.length;i++){ var r=rain[i];
+      if(Math.random()<.12) r.ch=CHARS[Math.floor(Math.random()*CHARS.length)];
+      for(var j=0;j<r.len;j++){
+        var a=(1-j/r.len)*.55;
+        ctx.fillStyle= j===0 ? 'rgba(210,255,226,'+(a+.3)+')' : 'rgba(57,255,140,'+a+')';
+        ctx.fillText(j===0?r.ch:CHARS[(i*7+j*3)%CHARS.length], r.x, r.y-j*17);
+      }
+      r.y+=r.s*(reduceMotion?.35:1)*dt*3.2;
+      if(r.y-r.len*17>H){ r.y=-20; r.s=1.4+Math.random()*3.2; }
+    }
+    ctx.restore();
+  }
+
+  /* ---------- fire particles ---------- */
+  var sparks=[];
+  function spawnSparks(){
+    var target = Math.floor((W<560?52:90)*quality*(1+energy*.9));
+    if(sparks.length>target) sparks.length=target;
+    while(sparks.length<target) sparks.push(newSpark(true));
+  }
+  function newSpark(anywhere){
+    var side=Math.random();
+    return { x: side<.5 ? W*(.08+Math.random()*.84) : (Math.random()<.5? W*.04 : W*.96),
+      y: anywhere? Math.random()*H : H+10, r:1+Math.random()*3.2,
+      vx:(Math.random()-.5)*.7, vy:-(.7+Math.random()*2.1), life:Math.random() };
+  }
+  function drawFire(dt,t){
+    spawnSparks(); ctx.save(); ctx.globalCompositeOperation='lighter';
+    // aura glow around the person
+    var cx=W/2, cy=H*.46, rad=Math.min(W,H)*.62;
+    var g=ctx.createRadialGradient(cx,cy,rad*.1,cx,cy,rad);
+    var pulse=.14+.05*Math.sin(t*.004)+energy*.12;
+    g.addColorStop(0,'rgba(255,140,0,0)'); g.addColorStop(.72,'rgba(255,110,0,'+pulse+')');
+    g.addColorStop(1,'rgba(255,60,0,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    for(var i=0;i<sparks.length;i++){ var p=sparks[i];
+      p.x+=p.vx*dt*3 + Math.sin(t*.006+i)*.35; p.y+=p.vy*dt*3; p.life-=.004*dt*3;
+      if(p.y<-12||p.life<=0) sparks[i]=p=newSpark(false);
+      var hue=18+Math.random()*30;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283);
+      ctx.fillStyle='hsla('+hue+',100%,'+(55+Math.random()*20)+'%,'+Math.max(0,Math.min(.9,p.life))+')';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- wings ---------- */
+  function drawWing(dir,t){
+    var cx=W/2, cy=H*.40, flap=Math.sin(t*(.0032+energy*.004))*(.12+energy*.22)*(reduceMotion?.3:1);
+    var span=Math.min(W*.52,340)*(1+energy*.07), drop=H*.34;
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(dir,1); ctx.rotate(-.08-flap);
+    ctx.globalCompositeOperation='lighter';
+    var feathers=quality<.65?5:7;
+    for(var f=0;f<feathers;f++){
+      var k=f/(feathers-1), len=span*(1-k*.42), ang=-.62+k*.95;
+      var ex=Math.cos(ang)*len, ey=Math.sin(ang)*len*.78 + k*drop*.55;
+      var mx=Math.cos(ang-.28)*len*.62, my=Math.sin(ang-.28)*len*.5;
+      var grad=ctx.createLinearGradient(0,0,ex,ey);
+      grad.addColorStop(0,'rgba(255,190,60,.55)');
+      grad.addColorStop(.55,'rgba(255,100,10,.34)');
+      grad.addColorStop(1,'rgba(160,40,255,.10)');
+      ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.quadraticCurveTo(mx,my-16,ex,ey);
+      ctx.quadraticCurveTo(mx*.8,my+22,0,26);
+      ctx.closePath(); ctx.fillStyle=grad;
+      ctx.shadowColor='rgba(255,130,0,.8)'; ctx.shadowBlur=quality<.7?0:14; ctx.fill();
+      ctx.shadowBlur=0; ctx.strokeStyle='rgba(255,210,120,.35)'; ctx.lineWidth=1.2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- demo silhouette ---------- */
+  function drawDemoBg(t){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0a2e1a'); g.addColorStop(.55,'#04170c'); g.addColorStop(1,'#010402');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.strokeStyle='rgba(57,255,140,.14)'; ctx.lineWidth=1;
+    var step=44, off=(t*.02)%step;
+    for(var x=-step;x<W+step;x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x-60,H); ctx.stroke(); }
+    for(var y=off-step;y<H+step;y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.restore();
+    // glowing figure so the preview reads as a person in the mirror
+    var cx=W/2, bob=Math.sin(t*.002)*5, headR=Math.min(W,H)*.085, headY=H*.30+bob;
+    ctx.save();
+    ctx.fillStyle='rgba(4,26,15,.94)';
+    ctx.strokeStyle='rgba(140,255,190,.75)'; ctx.lineWidth=2;
+    ctx.shadowColor='rgba(57,255,140,.55)'; ctx.shadowBlur=quality<.7?0:8;
+    ctx.beginPath(); ctx.arc(cx,headY,headR,0,6.283); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx-headR*1.55,H*.88);
+    ctx.quadraticCurveTo(cx-headR*1.45,headY+headR*1.7,cx-headR*.62,headY+headR*1.3);
+    ctx.lineTo(cx+headR*.62,headY+headR*1.3);
+    ctx.quadraticCurveTo(cx+headR*1.45,headY+headR*1.7,cx+headR*1.55,H*.88);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- cursor ring + trail ---------- */
+  function drawCursor(t){
+    var x=cursor.x*W, y=cursor.y*H;
+    trail.push({x:x,y:y,a:1}); if(trail.length>22) trail.shift();
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    for(var i=1;i<trail.length;i++){
+      ctx.beginPath(); ctx.moveTo(trail[i-1].x,trail[i-1].y); ctx.lineTo(trail[i].x,trail[i].y);
+      ctx.strokeStyle='rgba(57,255,140,'+(i/trail.length*.55)+')';
+      ctx.lineWidth=1+i/trail.length*3.5; ctx.lineCap='round';
+      ctx.shadowColor='rgba(57,255,140,.9)'; ctx.shadowBlur=quality<.7?0:8; ctx.stroke();
+    }
+    if(energy>.25 && trail.length>4){ // lightning arcs along fast hand movement
+      ctx.strokeStyle='rgba(190,255,220,'+Math.min(.9,energy)+')'; ctx.lineWidth=1.6;
+      ctx.shadowColor='rgba(57,255,140,1)'; ctx.shadowBlur=quality<.7?0:12;
+      for(var arc=0;arc<2;arc++){ ctx.beginPath();
+        for(var q=0;q<trail.length;q+=2){
+          var jx=trail[q].x+(Math.random()-.5)*22*energy, jy=trail[q].y+(Math.random()-.5)*22*energy;
+          if(q===0) ctx.moveTo(jx,jy); else ctx.lineTo(jx,jy);
+        } ctx.stroke(); }
+      ctx.shadowBlur=0;
+    }
+    if(cursor.seen || live){
+      var r=26+Math.sin(t*.008)*4;
+      ctx.strokeStyle='rgba(57,255,140,.95)'; ctx.lineWidth=2.4;
+      ctx.shadowColor='rgba(57,255,140,1)'; ctx.shadowBlur=quality<.7?0:12;
+      ctx.beginPath(); ctx.arc(x,y,r,t*.004,t*.004+4.4); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,r*.62,-t*.006,-t*.006+3.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,4,0,6.283); ctx.fillStyle='#d2ffe2'; ctx.fill();
+      // landmark-style dots around the hand point
+      for(var d=0;d<5;d++){ var a=t*.003+d*1.257;
+        ctx.beginPath(); ctx.arc(x+Math.cos(a)*r*1.25,y+Math.sin(a)*r*1.25,2.6,0,6.283);
+        ctx.fillStyle='rgba(140,255,190,.95)'; ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
+  function drawScanline(t){
+    if(mode==='magic') return;
+    var y=((t*.09)%(H+160))-80;
+    var g=ctx.createLinearGradient(0,y-40,0,y+40);
+    g.addColorStop(0,'rgba(57,255,140,0)'); g.addColorStop(.5,'rgba(57,255,140,.16)'); g.addColorStop(1,'rgba(57,255,140,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,y-40,W,80);
+    ctx.fillStyle='rgba(140,255,190,.7)'; ctx.fillRect(0,y,W,1.5);
+  }
+
+  /* ---------- motion detection (hand wave) ---------- */
+  var mCan=document.createElement('canvas'); mCan.width=64; mCan.height=48;
+  var mCtx=mCan.getContext('2d',{willReadFrequently:true}), prevFrame=null, frameCount=0;
+  var waveHistory=[], lastWaveAt=0;
+  function detectMotion(now){
+    if(!cameraOn || video.readyState<2) return;
+    if((frameCount++%3)!==0) return;
+    try{
+      mCtx.drawImage(video,0,0,64,48);
+      var data=mCtx.getImageData(0,0,64,48).data;
+      if(prevFrame){
+        var sumX=0,sumY=0,count=0;
+        for(var i=0;i<data.length;i+=16){ // every 4th pixel
+          var diff=Math.abs(data[i]-prevFrame[i])+Math.abs(data[i+1]-prevFrame[i+1])+Math.abs(data[i+2]-prevFrame[i+2]);
+          if(diff>95){ var p=i/4; sumX+=p%64; sumY+=Math.floor(p/64); count++; }
+        }
+        if(count>14 && count<900){
+          var mx=(sumX/count)/64, nx=(facing==='user'?1-mx:mx), ny=(sumY/count)/48;
+          energy=Math.min(1,energy+.25);
+          cursor.tx=nx; cursor.ty=ny; cursor.seen=true; cursor.lastSeen=now;
+          statHand.textContent='TRACKED';
+          waveHistory.push({x:nx,t:now});
+          waveHistory=waveHistory.filter(function(h){return now-h.t<650;});
+          if(waveHistory.length>3 && now-lastWaveAt>1100){
+            var dx=nx-waveHistory[0].x;
+            if(dx>.30){ lastWaveAt=now; waveHistory=[]; showPanel(panelIdx+1,true); }
+            else if(dx<-.30){ lastWaveAt=now; waveHistory=[]; showPanel(panelIdx-1,true); }
+          }
+        } else if(now-cursor.lastSeen>1600){ cursor.seen=false; statHand.textContent='NOT SEEN'; }
+      }
+      prevFrame=new Uint8ClampedArray(data);
+    }catch(e){ /* tainted or busy frame: skip */ }
+  }
+
+  /* ---------- main loop ---------- */
+  var lastT=performance.now(), statTick=0;
+  function loop(now){
+    requestAnimationFrame(loop);
+    var rawMs=now-lastT;
+    var dt=Math.min(3,rawMs/16.7); lastT=now;
+    if(document.hidden) return;
+    if(rawMs>0 && rawMs<200){ frameEMA=frameEMA*.95+rawMs*.05;
+      if(++frameN>=90){ frameN=0;
+        if(frameEMA>27 && quality>.45){ quality=Math.max(.45,quality-.25); buildRain(); }
+        else if(frameEMA<15 && quality<1){ quality=Math.min(1,quality+.2); buildRain(); }
+      } }
+    detectMotion(now);
+    var px0=cursor.x, py0=cursor.y;
+    cursor.x+=(cursor.tx-cursor.x)*.16; cursor.y+=(cursor.ty-cursor.y)*.16;
+    var speed=Math.hypot(cursor.x-px0,cursor.y-py0);
+    energy=Math.max(energy*.94, Math.min(1,speed*22));
+    if((frameCount&1)===0 && live && !reduceMotion){ // gentle HUD parallax
+      var ox=(cursor.x-.5)*14, oy=(cursor.y-.5)*10;
+      panelEl.style.transform='translate('+ox+'px,'+oy+'px) rotate('+(ox*.06)+'deg)';
+      statsEl.style.transform='translate('+(-ox*.7)+'px,'+(oy*.7)+'px)';
+    }
+
+    ctx.clearRect(0,0,W,H);
+    if(!cameraOn) drawDemoBg(now);
+    else { ctx.fillStyle='rgba(2,30,16,.18)'; ctx.fillRect(0,0,W,H); }
+    if(mode!=='hack'){ drawWing(-1,now); drawWing(1,now); drawFire(dt,now); }
+    if(mode!=='magic'){ drawRain(dt); drawScanline(now); }
+    drawCursor(now);
+
+    if(live){
+      panelProgress=Math.min(100,panelProgress+dt*.55);
+      if(panelProgress>=100) panelProgress=0;
+      meterFill.style.width=panelProgress+'%';
+      meterPct.textContent=PANELS[panelIdx].verb+'… '+Math.floor(panelProgress)+'%';
+    }
+    if(now-statTick>700){ statTick=now;
+      statSignal.textContent= live? (88+Math.floor(Math.random()*12))+'%' : '--%';
+      statMode.textContent= cameraOn? 'CAMERA' : (live? 'DEMO':'PREVIEW');
+    }
+  }
+
+  /* ---------- access granted ---------- */
+  var grantedBusy=false;
+  function accessGranted(){
+    if(!live || grantedBusy) return;
+    grantedBusy=true;
+    grantedEl.classList.remove('show'); void grantedEl.offsetWidth;
+    grantedEl.classList.add('show');
+    flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
+    if(navigator.vibrate) navigator.vibrate([60,40,120]);
+    grantedSound();
+    setStatus('ACCESS GRANTED — wave to change panel, tap again anytime');
+    setTimeout(function(){ grantedBusy=false; },900);
+  }
+
+  /* ---------- pointer: drag / swipe / tap / pinch ---------- */
+  var pointers={}, downAt=0, downPos=null, pinchDist=0, pinchDone=false;
+  stage.addEventListener('pointerdown',function(e){
+    if(cameraOn && video.paused){ var p; try{ p=video.play(); }catch(err){} if(p && p.catch) p.catch(function(){}); }
+    if(e.target.closest('button')||e.target.closest('#start')) return;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){ var a=pointers[ids[0]],b=pointers[ids[1]];
+      pinchDist=Math.hypot(a.x-b.x,a.y-b.y); pinchDone=false; }
+    downAt=performance.now(); downPos={x:e.clientX,y:e.clientY};
+    moveCursor(e);
+  });
+  stage.addEventListener('pointermove',function(e){
+    if(pointers[e.pointerId]) pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2 && !pinchDone){
+      var a=pointers[ids[0]],b=pointers[ids[1]], d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(Math.abs(d-pinchDist)>46){ pinchDone=true; accessGranted(); }
+      return;
+    }
+    if(e.pointerType==='mouse' || pointers[e.pointerId]) moveCursor(e);
+  });
+  function endPointer(e){
+    var wasDown=!!pointers[e.pointerId];
+    delete pointers[e.pointerId];
+    if(!wasDown||!live||pinchDone) return;
+    if(e.target.closest('button')||e.target.closest('#start')) return;
+    var dx=e.clientX-downPos.x, dy=e.clientY-downPos.y, dtMs=performance.now()-downAt;
+    if(Math.abs(dx)>64 && Math.abs(dx)>Math.abs(dy)*1.4){ showPanel(panelIdx+(dx<0?1:-1),true); }
+    else if(Math.hypot(dx,dy)<14 && dtMs<450){ accessGranted(); }
+  }
+  stage.addEventListener('pointerup',endPointer);
+  stage.addEventListener('pointercancel',function(e){ delete pointers[e.pointerId]; });
+  function moveCursor(e){
+    cursor.tx=Math.max(0,Math.min(1,e.clientX/W));
+    cursor.ty=Math.max(0,Math.min(1,e.clientY/H));
+    cursor.seen=true; cursor.lastSeen=performance.now();
+    if(!cameraOn) statHand.textContent='TOUCH';
+  }
+
+  /* ---------- camera / demo start & end ---------- */
+  var stream=null;
+  function goLive(isCamera){
+    live=true; cameraOn=isCamera;
+    stage.classList.add('live'); stage.classList.toggle('camera-on',isCamera);
+    startEl.classList.add('hide');
+    showPanel(0,false);
+    setStatus(isCamera? 'Wave your hand to flip panels — tap for ACCESS'
+                      : 'Demo mode — drag, swipe, or tap the screen');
+    beep(880,.12,'sine',.07);
+  }
+  function startCamera(face){
+    camError.classList.remove('show');
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      camError.textContent='This browser cannot open the camera here. Tap “Try demo without camera” to play with touch instead.';
+      camError.classList.add('show'); return Promise.reject(new Error('getUserMedia unavailable'));
+    }
+    setStatus(face==='user'?'Asking for camera permission… tap Allow':'Switching camera…');
+    // Some phones reject the first request even after Allow, so retry with
+    // progressively simpler camera settings before giving up.
+    var attempts=[
+      {video:{facingMode:face,width:{ideal:960},height:{ideal:540},frameRate:{ideal:24,max:30}},audio:false},
+      {video:{facingMode:face},audio:false},
+      {video:true,audio:false}
+    ];
+    var lastError=null;
+    function tryAttempt(i){
+      if(i>=attempts.length) return Promise.reject(lastError||new Error('Camera unavailable'));
+      return navigator.mediaDevices.getUserMedia(attempts[i]).catch(function(err){
+        lastError=err;
+        return tryAttempt(i+1);
+      });
+    }
+    return tryAttempt(0)
+      .then(function(s){
+        stream=s; facing=face;
+        video.classList.toggle('back',face!=='user');
+        video.muted=true;
+        video.setAttribute('autoplay','');
+        video.setAttribute('playsinline','');
+        video.setAttribute('muted','');
+        video.srcObject=s;
+        // A play() rejection must not throw away a working camera stream:
+        // go live anyway and let a tap on the screen resume playback.
+        var played;
+        try{ played=video.play(); }catch(e){ played=null; }
+        if(played && played.catch) played.catch(function(){});
+        if(live){ stage.classList.add('camera-on'); setStatus(face==='user'?'Front camera — wave your hand':'Back camera — point it around, tap for ACCESS'); } else goLive(true);
+        if(video.paused) setStatus('Camera on — tap the screen if the picture does not move');
+      })
+      .catch(function(err){
+        var name=(err && err.name) ? err.name : 'UnknownError';
+        var hint='Please tap Allow when your phone asks, then try again — or use the demo below.';
+        if(name==='NotAllowedError' || name==='SecurityError'){
+          hint='Camera permission is blocked for this site. Tap the lock icon beside the address, open Permissions, set Camera to Allow, reload the page, and try again. If you opened this inside another app, open the link in Chrome instead.';
+        } else if(name==='NotReadableError' || name==='AbortError'){
+          hint='Your camera is busy or could not be read. Close other apps that may be using the camera (Camera, WhatsApp, video calls), then try again. Restarting the phone also helps.';
+        } else if(name==='NotFoundError' || name==='OverconstrainedError'){
+          hint='No usable front camera was found with these settings. Try again, or use the demo below.';
+        } else if(name==='TypeError'){
+          hint='This browser could not open the camera here. Open this page directly in Chrome over https, or use the demo below.';
+        }
+        camError.textContent='Camera did not start ('+name+'). '+hint;
+        camError.classList.add('show');
+        setStatus('Camera blocked — demo still works');
+        throw err;
+      });
+  }
+  document.getElementById('startCamBtn').addEventListener('click',function(){
+    startCamera('user').catch(function(){});
+  });
+  document.getElementById('flipBtn').addEventListener('click',function(){
+    var target=facing==='user'?'environment':'user', old=facing;
+    if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream=null; }
+    startCamera(target).catch(function(){
+      setStatus('That camera did not start — switching back…');
+      startCamera(old).catch(function(){});
+    });
+  });
+  document.getElementById('fullBtn').addEventListener('click',function(){
+    try{
+      if(document.fullscreenElement) document.exitFullscreen();
+      else if(stage.requestFullscreen) stage.requestFullscreen();
+      else setStatus('Full screen is not available in this browser');
+    }catch(e){ setStatus('Full screen is not available here'); }
+  });
+  document.getElementById('startDemoBtn').addEventListener('click',function(){ goLive(false); });
+  document.getElementById('endBtn').addEventListener('click',function(){
+    if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream=null; }
+    video.srcObject=null; live=false; cameraOn=false; prevFrame=null;
+    stage.classList.remove('live','camera-on');
+    startEl.classList.remove('hide');
+    panelEl.style.transform=''; statsEl.style.transform=''; facing='user'; video.classList.remove('back');
+    setStatus('Tap “Start camera” to begin');
+    statHand.textContent='NOT SEEN'; showWaiting();
+  });
+
+  /* ---------- controls ---------- */
+  document.querySelectorAll('.seg button').forEach(function(b){
+    b.addEventListener('click',function(){
+      mode=b.getAttribute('data-mode');
+      document.querySelectorAll('.seg button').forEach(function(x){x.setAttribute('aria-pressed', x===b?'true':'false');});
+      setStatus(mode==='both'?'Fire wings + hacking code together': mode==='magic'?'Magic mirror: fire wings only':'Hacking screen: code rain only');
+      beep(740,.07,'square',.04);
+    });
+  });
+  document.getElementById('prevBtn').addEventListener('click',function(){ showPanel(panelIdx-1,true); });
+  document.getElementById('nextBtn').addEventListener('click',function(){ showPanel(panelIdx+1,true); });
+  document.getElementById('accessBtn').addEventListener('click',accessGranted);
+  var soundBtn=document.getElementById('soundBtn');
+  soundBtn.addEventListener('click',function(){
+    soundOn=!soundOn;
+    soundBtn.textContent=soundOn?'🔊':'🔇';
+    soundBtn.setAttribute('aria-pressed',soundOn?'true':'false');
+    if(soundOn) beep(880,.1,'sine',.07);
+  });
+
+  /* ---------- save photo ---------- */
+  document.getElementById('photoBtn').addEventListener('click',function(){
+    try{
+      var out=document.createElement('canvas'); out.width=canvas.width; out.height=canvas.height;
+      var o=out.getContext('2d');
+      if(cameraOn && video.videoWidth){
+        var vw=video.videoWidth, vh=video.videoHeight, scale=Math.max(out.width/vw,out.height/vh);
+        var dw=vw*scale, dh=vh*scale;
+        if(facing==='user'){ o.save(); o.translate(out.width,0); o.scale(-1,1);
+          o.drawImage(video,(out.width-dw)/2,(out.height-dh)/2,dw,dh); o.restore(); }
+        else o.drawImage(video,(out.width-dw)/2,(out.height-dh)/2,dw,dh);
+      } else { o.fillStyle='#04170c'; o.fillRect(0,0,out.width,out.height); }
+      o.drawImage(canvas,0,0);
+      o.font='900 '+Math.round(out.width*.045)+'px Orbitron, sans-serif';
+      o.textAlign='center'; o.fillStyle='#39ff8c';
+      o.shadowColor='rgba(57,255,140,.9)'; o.shadowBlur=18;
+      o.fillText('MAGIC MIRROR', out.width/2, out.height-Math.round(out.height*.045));
+      var a=document.createElement('a');
+      a.download='magic-mirror.png'; a.href=out.toDataURL('image/png'); a.click();
+      setStatus('Photo saved — check your downloads');
+      beep(990,.12,'sine',.07);
+    }catch(e){ setStatus('Photo could not be saved on this phone'); }
+  });
+
+  resize(); showWaiting();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
