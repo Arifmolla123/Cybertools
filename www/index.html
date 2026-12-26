@@ -2,226 +2,141 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<title>Cyber Tools</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Tools - Home</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;background:#000;color:#eafff1;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body{overflow:hidden}
-  /* ---------- Splash ---------- */
-  #splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 38%,#06280f 0%,#000 72%);transition:opacity .45s ease,visibility .45s}
-  #splash.hide{opacity:0;visibility:hidden}
-  .splash-ring{width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    border:2px solid rgba(0,255,100,.25);border-top-color:#00ff64;animation:spin 1.1s linear infinite;
-    box-shadow:0 0 34px rgba(0,255,100,.35),inset 0 0 24px rgba(0,255,100,.15)}
-  .splash-ring i{font-size:46px;color:#00ff64;animation:spinRev 1.1s linear infinite;text-shadow:0 0 18px rgba(0,255,100,.8)}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @keyframes spinRev{to{transform:rotate(-360deg)}}
-  .splash-title{margin-top:26px;font-size:30px;font-weight:800;letter-spacing:3px;color:#fff;text-shadow:0 0 16px rgba(0,255,100,.7)}
-  .splash-sub{margin-top:6px;font-size:12px;letter-spacing:4px;color:#00ff64;text-transform:uppercase;opacity:.85}
-  /* ---------- Layout ---------- */
-  #app{position:fixed;inset:0;display:flex;flex-direction:column;background:
-    radial-gradient(circle at 85% -10%,rgba(0,255,100,.14),transparent 45%),
-    radial-gradient(circle at -10% 30%,rgba(0,200,255,.08),transparent 40%),#000}
-  header{padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 10px;display:flex;align-items:center;gap:12px}
-  .logo-badge{width:46px;height:46px;border-radius:14px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(145deg,#063d18,#02150a);border:1px solid rgba(0,255,100,.5);box-shadow:0 0 18px rgba(0,255,100,.35)}
-  .logo-badge i{font-size:22px;color:#00ff64}
-  header h1{font-size:23px;font-weight:800;letter-spacing:2px;line-height:1.05}
-  header h1 span{color:#00ff64}
-  header p{font-size:11.5px;color:#8fd8ab;letter-spacing:1.6px;text-transform:uppercase;margin-top:2px}
-  #refreshBtn{margin-left:auto;width:42px;height:42px;border-radius:12px;border:1px solid rgba(0,255,100,.35);
-    background:rgba(0,255,100,.07);color:#00ff64;font-size:16px}
-  #refreshBtn:active{transform:scale(.94)}
-  main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 16px 96px;scrollbar-width:none}
-  main::-webkit-scrollbar{display:none}
-  .view{display:none}
-  .view.active{display:block;animation:fadeUp .28s ease both}
-  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  /* ---------- Search & chips ---------- */
-  .search{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(0,255,100,.28);
-    border-radius:16px;padding:0 14px;height:50px;margin:6px 0 14px}
-  .search i{color:#00ff64}
-  .search input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:16px;min-width:0}
-  .search input::placeholder{color:#6f9a7e}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;padding:9px 16px;border-radius:99px;border:1px solid rgba(0,255,100,.35);
-    background:rgba(0,255,100,.05);color:#b9f4cd;font-size:13.5px;font-weight:600}
-  .chip.on{background:#00ff64;color:#02150a;border-color:#00ff64;box-shadow:0 0 16px rgba(0,255,100,.45)}
-  .section-label{font-size:12px;letter-spacing:2.5px;color:#7cc795;text-transform:uppercase;margin:4px 2px 12px;font-weight:700}
-  /* ---------- Tool grid ---------- */
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .card{position:relative;text-align:left;border:1px solid rgba(0,255,100,.22);border-radius:20px;padding:18px 14px 14px;
-    background:linear-gradient(160deg,rgba(0,255,100,.09),rgba(255,255,255,.02) 55%);color:#eafff1;width:100%}
-  .card:active{transform:scale(.97);border-color:rgba(0,255,100,.65)}
-  .card .ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;
-    background:rgba(0,255,100,.12);border:1px solid rgba(0,255,100,.4);box-shadow:0 0 14px rgba(0,255,100,.25)}
-  .card .ic i{font-size:24px;color:#00ff64}
-  .card h3{font-size:15.5px;font-weight:700;line-height:1.25;margin-bottom:5px;padding-right:22px}
-  .card p{font-size:12.5px;line-height:1.45;color:#9fd3b1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .card .cat{display:inline-block;margin-top:10px;font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
-    color:#00ff64;border:1px solid rgba(0,255,100,.4);padding:3px 9px;border-radius:99px}
-  .fav{position:absolute;top:10px;right:10px;width:34px;height:34px;border:none;border-radius:50%;
-    background:rgba(0,0,0,.35);color:#5f826c;font-size:15px}
-  .fav.on{color:#ffd83d;text-shadow:0 0 10px rgba(255,216,61,.8)}
-  .empty{text-align:center;color:#7cc795;padding:48px 20px;font-size:15px;line-height:1.6}
-  .empty i{font-size:42px;display:block;margin-bottom:14px;color:rgba(0,255,100,.5)}
-  /* ---------- Bottom nav ---------- */
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;
-    padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);
-    background:rgba(2,12,6,.92);backdrop-filter:blur(14px);border-top:1px solid rgba(0,255,100,.25)}
-  nav button{flex:1;background:none;border:none;color:#6f9a7e;font-size:11.5px;font-weight:700;letter-spacing:.6px;
-    display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:14px}
-  nav button i{font-size:20px}
-  nav button.on{color:#00ff64;background:rgba(0,255,100,.1)}
-  /* ---------- Admin ---------- */
-  .panel{border:1px solid rgba(0,255,100,.25);border-radius:20px;padding:18px 16px;margin-bottom:14px;
-    background:linear-gradient(160deg,rgba(0,255,100,.07),rgba(255,255,255,.02))}
-  .panel h2{font-size:18px;margin-bottom:6px}
-  .panel p{font-size:13.5px;color:#9fd3b1;line-height:1.55}
-  label{display:block;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7cc795;margin:14px 0 6px}
-  .field{width:100%;height:48px;border-radius:13px;border:1px solid rgba(0,255,100,.3);background:rgba(0,0,0,.45);
-    color:#fff;font-size:15.5px;padding:0 13px;outline:none}
-  textarea.field{height:auto;min-height:70px;padding:12px 13px;resize:vertical}
-  select.field option{background:#04140a}
-  .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
-  .btn{width:100%;height:50px;border:none;border-radius:14px;margin-top:18px;font-size:15.5px;font-weight:800;letter-spacing:.5px;
-    background:#00ff64;color:#02150a;box-shadow:0 0 20px rgba(0,255,100,.4)}
-  .btn:active{transform:scale(.98)}
-  .btn.ghost{background:rgba(0,255,100,.08);color:#00ff64;border:1px solid rgba(0,255,100,.45);box-shadow:none}
-  .btn.danger{background:rgba(255,70,70,.12);color:#ff7b7b;border:1px solid rgba(255,70,70,.5);box-shadow:none}
-  .check{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14.5px;color:#c9f5d8}
-  .check input{width:20px;height:20px;accent-color:#00ff64}
-  .admin-item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(0,255,100,.14)}
-  .admin-item .ic{width:42px;height:42px;flex:0 0 auto;border-radius:12px;display:flex;align-items:center;justify-content:center;
-    background:rgba(0,255,100,.1);border:1px solid rgba(0,255,100,.35);color:#00ff64;font-size:18px}
-  .admin-item .meta{flex:1;min-width:0}
-  .admin-item h4{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .admin-item small{color:#7cc795;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  .icon-btn{width:38px;height:38px;flex:0 0 auto;border-radius:11px;border:1px solid rgba(0,255,100,.35);
-    background:rgba(0,255,100,.06);color:#00ff64;font-size:14px}
-  .icon-btn.del{color:#ff7b7b;border-color:rgba(255,70,70,.45);background:rgba(255,70,70,.07)}
-  .hidden{display:none!important}
-  #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,16px);z-index:60;max-width:88vw;
-    background:#06280f;border:1px solid rgba(0,255,100,.6);color:#eafff1;font-size:14px;font-weight:600;
-    padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 8px 30px rgba(0,0,0,.6);text-align:center}
-  #toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  :root { --accent: #00ff41; --bg: #0d0d0d; --card: #1a1a1a; --text-muted: #888; }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background-color: #000; color: #fff; overflow-x: hidden; padding-bottom: 80px; }
+  header { display: flex; justify-content: space-between; padding: 15px 20px; align-items: center; position: sticky; top: 0; background: #000; z-index: 100; }
+  .logo { color: var(--accent); font-weight: bold; letter-spacing: 2px; font-size: 1.5rem; cursor: pointer; user-select: none; }
+  .icon-btn { font-size: 1.2rem; cursor: pointer; color: #fff; }
+  .search-area { padding: 10px 20px; position: relative; }
+  .search-area input { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px 45px; border-radius: 12px; color: #fff; outline: none; }
+  .search-area i { position: absolute; top: 23px; color: var(--text-muted); }
+  .search-area .fa-search { left: 35px; }
+  .search-area .fa-sliders-h { right: 35px; color: var(--accent); }
+  .section-label { display: flex; justify-content: space-between; padding: 15px 20px 10px; font-size: 0.75rem; color: var(--text-muted); font-weight: bold; letter-spacing: 1px; }
+  .cat-scroll { display: flex; gap: 15px; overflow-x: auto; padding: 0 20px 15px; }
+  .cat-scroll::-webkit-scrollbar { display: none; }
+  .cat-link { text-decoration: none; color: inherit; display: inline-block; }
+  .cat-box { min-width: 90px; background: var(--card); padding: 15px; border-radius: 15px; text-align: center; cursor: pointer; border: 1px solid rgba(0, 229, 255, 0.25); box-shadow: 0 0 12px rgba(0, 229, 255, 0.1); transition: all 0.3s ease-in-out; }
+  .cat-box:hover, .cat-box:active, .cat-box.on { border-color: #00e5ff; box-shadow: 0 0 20px rgba(0, 229, 255, 0.45); transform: translateY(-3px); }
+  .cat-box i { color: var(--accent); font-size: 1.5rem; margin-bottom: 8px; display: block; }
+  .cat-box span { font-size: 0.8rem; }
+  .tool-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 0 20px 12px; }
+  .tool-card { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); padding: 15px 10px; border-radius: 15px; cursor: pointer; text-decoration: none; color: white; text-align: center; min-height: 125px; border: 1px solid rgba(0, 255, 65, 0.3); box-shadow: 0 0 15px rgba(0, 255, 65, 0.15); transition: all 0.3s ease-in-out; position: relative; overflow: hidden; animation: fadeInUp 0.6s ease-out both; }
+  .tool-card:nth-child(1){animation-delay:.05s}.tool-card:nth-child(2){animation-delay:.15s}.tool-card:nth-child(3){animation-delay:.25s}.tool-card:nth-child(4){animation-delay:.35s}.tool-card:nth-child(5){animation-delay:.45s}.tool-card:nth-child(6){animation-delay:.55s}.tool-card:nth-child(7){animation-delay:.65s}.tool-card:nth-child(8){animation-delay:.75s}
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .tool-card::before { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.08), transparent); transform: skewX(-25deg); animation: scanLine 3.5s infinite; pointer-events: none; }
+  @keyframes scanLine { 0% { left: -100%; } 100% { left: 200%; } }
+  .tool-card:hover { border-color: #00ff41; box-shadow: 0 0 30px rgba(0, 255, 65, 0.4); transform: translateY(-4px); }
+  .tool-icon { background: #000; width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--accent); margin-bottom: 10px; font-size: 1.2rem; }
+  .tool-card h4 { font-size: 0.85rem; margin-bottom: 4px; word-break: break-word; }
+  .tool-card p { font-size: 0.68rem; color: #888; line-height: 1.2; }
+  .empty-msg { grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 40px 20px; font-size: 0.9rem; }
+  .drawer { position: fixed; left: -280px; top: 0; width: 280px; height: 100%; background: var(--bg); transition: 0.3s; z-index: 200; padding: 25px; border-right: 1px solid #222; }
+  .drawer.open { left: 0; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 150; }
+  .overlay.active { display: block; }
+  .drawer-menu { list-style: none; margin-top: 30px; }
+  .drawer-menu li a, .drawer-menu li .mi { display: flex; align-items: center; padding: 15px 0; color: #fff; text-decoration: none; border-bottom: 1px solid #111; cursor: pointer; }
+  .drawer-menu i { margin-right: 15px; color: var(--accent); width: 20px; }
+  .dots-menu { display: none; position: absolute; right: 0; top: 50px; background: rgba(10,10,10,0.92); border: 1px solid rgba(0,255,65,0.25); border-radius: 16px; min-width: 210px; padding: 8px 0; box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 30px rgba(0,255,65,0.08); z-index: 110; }
+  .dots-menu a { display: flex; align-items: center; padding: 12px 20px; text-decoration: none; color: #ddd; font-size: 0.85rem; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.04); gap: 12px; }
+  .dots-menu a:last-child { border-bottom: none; }
+  .dots-menu a i { width: 20px; color: var(--accent); font-size: 1rem; }
+  .dots-menu.show { display: block; }
+  .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #222; z-index: 1000; }
+  .nav-btn { text-align: center; color: var(--text-muted); text-decoration: none; flex: 1; cursor: pointer; background: none; border: none; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn i { display: block; font-size: 1.2rem; margin-bottom: 4px; }
+  .nav-btn span { font-size: 0.7rem; }
+  /* hidden panel */
+  #secretPanel { display: none; position: fixed; inset: 0; background: #000; z-index: 2000; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+  #secretPanel.open { display: block; }
+  #secretPanel h2 { color: var(--accent); letter-spacing: 2px; font-size: 1.1rem; margin-bottom: 16px; }
+  #secretPanel label { display: block; font-size: 0.75rem; color: var(--text-muted); margin: 12px 0 5px; letter-spacing: 1px; }
+  #secretPanel input[type=text], #secretPanel input[type=email], #secretPanel input[type=password], #secretPanel input[type=number] { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px; border-radius: 12px; color: #fff; outline: none; }
+  .pbtn { width: 100%; background: var(--accent); color: #000; border: none; padding: 13px; border-radius: 12px; font-weight: bold; margin-top: 16px; cursor: pointer; }
+  .pbtn.ghost { background: var(--card); color: #fff; border: 1px solid #333; }
+  .pitem { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid rgba(0,255,65,0.3); border-radius: 15px; padding: 12px; margin-top: 10px; }
+  .pitem .meta { flex: 1; min-width: 0; } .pitem h4 { font-size: 0.85rem; } .pitem small { color: #888; font-size: 0.68rem; word-break: break-all; }
+  .pitem button { background: #000; color: var(--accent); border: 1px solid #333; border-radius: 10px; width: 38px; height: 38px; cursor: pointer; }
+  .hidden { display: none !important; }
+  #toast { position: fixed; left: 50%; bottom: 95px; transform: translateX(-50%) translateY(20px); background: var(--card); color: #fff; border: 1px solid rgba(0,255,65,0.4); padding: 11px 18px; border-radius: 12px; font-size: 0.82rem; opacity: 0; pointer-events: none; transition: .25s; z-index: 3000; max-width: 88vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
 </style>
 </head>
 <body>
-
-<div id="splash">
-  <div class="splash-ring"><i class="fas fa-shield-alt"></i></div>
-  <div class="splash-title">CYBER TOOLS</div>
-  <div class="splash-sub">Privacy Toolkit</div>
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <div style="text-align:center;padding-bottom:20px;border-bottom:1px solid #222;">
+    <div id="drawerAvatar" style="width:60px;height:60px;background:var(--accent);border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:#000;font-size:1.5rem;"><i class="fas fa-user"></i></div>
+    <h4 id="drawerName">Cyber User</h4>
+  </div>
+  <ul class="drawer-menu">
+    <li><a data-go="profile.html"><i class="fas fa-id-card"></i> My Profile</a></li>
+    <li><a data-go="about.html"><i class="fas fa-info-circle"></i> About Us</a></li>
+    <li><a data-go="https://vip-tools-backend.onrender.com/support"><i class="fas fa-headset"></i> Support</a></li>
+    <li><a data-go="contact.html"><i class="fas fa-id-card"></i> Contact</a></li>
+    <li><span class="mi" id="shareBtn"><i class="fas fa-share-alt"></i> Share App</span></li>
+  </ul>
 </div>
-
-<div id="app">
-  <header>
-    <div class="logo-badge"><i class="fas fa-shield-alt"></i></div>
-    <div>
-      <h1>CYBER <span>TOOLS</span></h1>
-      <p>Privacy Toolkit</p>
+<header>
+  <i class="fas fa-bars icon-btn" id="menu-btn"></i>
+  <h1 class="logo" id="logo">CYBER TOOLS</h1>
+  <div style="position:relative;">
+    <i class="fas fa-ellipsis-v icon-btn" id="dots-btn"></i>
+    <div class="dots-menu" id="dots-content">
+      <a data-go="dev-info.html"><i class="fas fa-user-ninja"></i> Developer info</a>
+      <a data-go="join-channel.html"><i class="fas fa-users"></i> Join Now</a>
+      <a data-go="settings.html"><i class="fas fa-cog"></i> Settings</a>
+      <a data-go="chat.html"><i class="fas fa-sms"></i> Chat</a>
     </div>
-    <button id="refreshBtn" aria-label="Refresh tools"><i class="fas fa-rotate-right"></i></button>
-  </header>
-
-  <main id="mainScroll">
-    <!-- HOME -->
-    <section class="view active" id="view-home">
-      <div class="search">
-        <i class="fas fa-magnifying-glass"></i>
-        <input id="searchInput" type="search" placeholder="Search tools..." autocomplete="off">
-      </div>
-      <div class="chips" id="chips"></div>
-      <div class="section-label" id="toolsLabel">All Tools</div>
-      <div class="grid" id="toolGrid"></div>
-      <div class="empty hidden" id="homeEmpty"><i class="fas fa-toolbox"></i>No tools found.<br>Try another search.</div>
-    </section>
-
-    <!-- FAVORITES -->
-    <section class="view" id="view-favorites">
-      <div class="section-label">Favorite Tools</div>
-      <div class="grid" id="favGrid"></div>
-      <div class="empty hidden" id="favEmpty"><i class="fas fa-star"></i>No favorites yet.<br>Tap the star on any tool to save it here.</div>
-    </section>
-
-    <!-- ADMIN -->
-    <section class="view" id="view-admin">
-      <div class="section-label">Admin</div>
-
-      <div class="panel hidden" id="adminSetup">
-        <h2>Firebase not connected yet</h2>
-        <p>Tools are showing from the built-in list. To add or delete tools from the app without updating it, connect Firebase first — follow the Bengali guide file <b>README-BANGLA.md</b> that came with this update.</p>
-      </div>
-
-      <div class="panel hidden" id="adminLogin">
-        <h2>Admin Login</h2>
-        <p>Only the owner can add, edit or delete tools.</p>
-        <label for="loginEmail">Email</label>
-        <input class="field" id="loginEmail" type="email" autocomplete="username" placeholder="your@email.com">
-        <label for="loginPass">Password</label>
-        <input class="field" id="loginPass" type="password" autocomplete="current-password" placeholder="Your Firebase password">
-        <button class="btn" id="loginBtn">Login</button>
-      </div>
-
-      <div class="hidden" id="adminPanel">
-        <div class="panel">
-          <h2 id="formTitle">Add New Tool</h2>
-          <p id="adminWho"></p>
-          <label for="fTitle">Tool name</label>
-          <input class="field" id="fTitle" type="text" placeholder="Magic Mirror">
-          <label for="fDesc">Description</label>
-          <textarea class="field" id="fDesc" placeholder="Short description of the tool"></textarea>
-          <div class="row">
-            <div>
-              <label for="fIcon">Icon class</label>
-              <input class="field" id="fIcon" type="text" placeholder="fas fa-magic">
-            </div>
-            <div>
-              <label for="fCategory">Category</label>
-              <input class="field" id="fCategory" type="text" placeholder="Fantastic">
-            </div>
-          </div>
-          <label for="fUrl">Tool link / path</label>
-          <input class="field" id="fUrl" type="text" placeholder="tools/fantasi/1.html or https://...">
-          <div class="row">
-            <div>
-              <label for="fOrder">Order number</label>
-              <input class="field" id="fOrder" type="number" inputmode="numeric" placeholder="1">
-            </div>
-            <div>
-              <label>Visible</label>
-              <div class="check" style="margin-top:8px"><input type="checkbox" id="fActive" checked><span>Show in app</span></div>
-            </div>
-          </div>
-          <button class="btn" id="saveBtn">Save Tool</button>
-          <button class="btn ghost hidden" id="cancelEditBtn">Cancel Edit</button>
-        </div>
-
-        <div class="panel">
-          <h2>All Tools in Firebase</h2>
-          <p>Add, edit or delete — the app updates by itself, no new APK needed.</p>
-          <div id="adminList"></div>
-          <button class="btn ghost" id="seedBtn">Upload Built-in Tools to Firebase</button>
-          <button class="btn danger" id="logoutBtn">Logout</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <nav>
-    <button class="on" data-view="home"><i class="fas fa-house"></i>Home</button>
-    <button data-view="favorites"><i class="fas fa-star"></i>Favorites</button>
-    <button data-view="admin"><i class="fas fa-user-gear"></i>Admin</button>
-  </nav>
+  </div>
+</header>
+<div class="search-area">
+  <i class="fas fa-search"></i>
+  <input type="text" id="toolSearch" placeholder="Search tools...">
+  <i class="fas fa-sliders-h"></i>
 </div>
+<div class="section-label"><span>CATEGORIES</span></div>
+<div class="cat-scroll" id="categoryList"></div>
+<div class="section-label"><span id="toolsLabel">TOOLS</span></div>
+<div class="tool-list" id="toolList"></div>
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="navHome"><i class="fas fa-home"></i><span>Home</span></button>
+  <button class="nav-btn" data-go="favorite.html"><i class="fas fa-fire"></i><span>Popular</span></button>
+  <button class="nav-btn" id="navShare"><i class="fas fa-share-alt"></i><span>Share App</span></button>
+</nav>
 
+<div id="secretPanel">
+  <h2 id="panelTitle">LOGIN</h2>
+  <div id="loginBox">
+    <label>EMAIL</label><input type="email" id="loginEmail" autocomplete="username">
+    <label>PASSWORD</label><input type="password" id="loginPass" autocomplete="current-password">
+    <button class="pbtn" id="loginBtn">Login</button>
+  </div>
+  <div id="panelBox" class="hidden">
+    <p id="who" style="color:#888;font-size:.8rem"></p>
+    <h2 id="formTitle" style="margin-top:18px">ADD NEW TOOL</h2>
+    <label>TOOL NAME</label><input type="text" id="fTitle">
+    <label>DESCRIPTION</label><input type="text" id="fDesc">
+    <label>ICON (Font Awesome class)</label><input type="text" id="fIcon" placeholder="fas fa-magic">
+    <label>CATEGORY</label><input type="text" id="fCategory">
+    <label>LINK / PATH</label><input type="text" id="fUrl" placeholder="tools/example.html">
+    <label>ORDER NUMBER</label><input type="number" id="fOrder">
+    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:.85rem"><input type="checkbox" id="fActive" checked> Show in app</label>
+    <button class="pbtn" id="saveBtn">Save Tool</button>
+    <button class="pbtn ghost hidden" id="cancelEditBtn">Cancel Edit</button>
+    <button class="pbtn ghost" id="seedBtn">Upload Built-in Tools</button>
+    <div id="panelList"></div>
+    <button class="pbtn ghost" id="logoutBtn">Logout</button>
+  </div>
+  <button class="pbtn ghost" id="closePanelBtn">Close</button>
+</div>
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
@@ -229,11 +144,6 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script>
 "use strict";
-/* ============================================================
-   FIREBASE CONFIG — Arif's existing project (admin-panel-1946a),
-   same config already used by admin.html in this repo.
-   These values are NOT secret. Never paste your password here.
-   ============================================================ */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDS2PkxK-i6I8ayI-l_f5XctS8YG1mbbI0",
   authDomain: "admin-panel-1946a.firebaseapp.com",
@@ -243,13 +153,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "78923664766",
   appId: "1:78923664766:web:e599e323cca341ab14772f"
 };
-
-/* Relative tool paths are opened from the Cybertools site files,
-   inside this app's own WebView (camera/copy/download work there). */
 const TOOL_BASE = "https://arifmolla123.github.io/Cybertools/";
-
-/* Built-in fallback tools (used before Firebase is connected,
-   and kept as offline backup). */
 const FALLBACK_TOOLS = [
   {title:"Device Info",desc:"Shows information about your device",icon:"fas fa-microchip",url:"tools/device-info.html",category:"System",order:1,active:true},
   {title:"News Generator",desc:"Generate news with your own photos",icon:"fas fa-newspaper",url:"tools/news- generetor.html",category:"Web",order:2,active:true},
@@ -262,284 +166,133 @@ const FALLBACK_TOOLS = [
   {title:"Computer & Linux Shortcut Hub",desc:"Huge collection of Windows shortcuts and Linux commands",icon:"fas fa-terminal",url:"tools/shortcut-hub.html",category:"System",order:9,active:true},
   {title:"YouTube Thumbnail Downloader",desc:"Download any thumbnail in every resolution",icon:"fab fa-youtube",url:"tools/yt thumblain.html",category:"Web",order:10,active:true}
 ];
-
+const CATEGORIES = [
+  {name:"Fantastic",icon:"fas fa-magic"},
+  {name:"Network",icon:"fas fa-wifi"},
+  {name:"Security",icon:"fas fa-shield-alt"},
+  {name:"Web",icon:"fas fa-code"},
+  {name:"System",icon:"fas fa-terminal"}
+];
 const $ = id => document.getElementById(id);
-const firebaseReady = !String(FIREBASE_CONFIG.apiKey).startsWith("PASTE_")
-  && !String(FIREBASE_CONFIG.databaseURL).includes("PASTE_")
-  && typeof firebase !== "undefined";
+let tools = loadCache() || FALLBACK_TOOLS.slice();
+let remoteTools = [];
+let activeCategory = null, editingKey = null, db = null, auth = null;
 
-let tools = loadCachedTools() || FALLBACK_TOOLS.slice();
-let firebaseTools = [];        // raw list with keys, for admin
-let activeCategory = "All";
-let editingKey = null;
-let db = null, auth = null;
+function loadCache(){ try{ const l = JSON.parse(localStorage.getItem("ct_tools_cache")||"null"); return Array.isArray(l)&&l.length?l:null; }catch(e){ return null; } }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function safeIcon(i){ const v=String(i||"").trim(); return /^[a-z0-9\- ]+$/i.test(v)&&v?v:"fas fa-toolbox"; }
+function resolveUrl(u){ u=String(u||"").trim(); return /^https?:\/\//i.test(u)?u:TOOL_BASE+encodeURI(u.replace(/^\/+/,"")); }
+let toastT=null;
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+function visible(){ return tools.filter(t=>t&&t.active!==false&&t.title&&t.url).slice().sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999)); }
 
-function loadCachedTools(){
-  try{
-    const raw = localStorage.getItem("ct_tools_cache");
-    if(!raw) return null;
-    const list = JSON.parse(raw);
-    return Array.isArray(list) && list.length ? list : null;
-  }catch(e){ return null; }
+function renderCategories(){
+  const extra=[]; visible().forEach(t=>{ const c=String(t.category||"").trim(); if(c&&!CATEGORIES.some(x=>x.name.toLowerCase()===c.toLowerCase())&&!extra.includes(c)) extra.push(c); });
+  const cats=CATEGORIES.concat(extra.map(c=>({name:c,icon:"fas fa-toolbox"})));
+  $("categoryList").innerHTML=cats.map(c=>'<a class="cat-link" data-cat="'+esc(c.name)+'"><div class="cat-box'+(activeCategory===c.name?" on":"")+'"><i class="'+esc(safeIcon(c.icon))+'"></i><span>'+esc(c.name)+'</span></div></a>').join("");
 }
-function cacheTools(list){
-  try{ localStorage.setItem("ct_tools_cache", JSON.stringify(list)); }catch(e){}
+function renderTools(){
+  const q=$("toolSearch").value.toLowerCase().trim();
+  let list=visible();
+  if(activeCategory) list=list.filter(t=>String(t.category||"").toLowerCase()===activeCategory.toLowerCase());
+  if(q) list=list.filter(t=>(t.title+" "+(t.desc||"")).toLowerCase().includes(q));
+  $("toolsLabel").textContent=activeCategory?"TOOLS · "+activeCategory.toUpperCase():"TOOLS";
+  $("toolList").innerHTML=list.length?list.map((t,i)=>'<a class="tool-card" data-url="'+esc(t.url)+'"'+(i>=8?' style="animation-delay:'+Math.min(.85+(i-8)*.1,1.5)+'s"':"")+'><div class="tool-icon"><i class="'+esc(safeIcon(t.icon))+'"></i></div><h4>'+esc(t.title)+'</h4><p>'+esc(t.desc)+'</p></a>').join(""):'<div class="empty-msg">No tools match your search.</div>';
 }
-function favorites(){
-  try{ return JSON.parse(localStorage.getItem("ct_favs") || "[]"); }catch(e){ return []; }
-}
-function saveFavorites(f){ try{ localStorage.setItem("ct_favs", JSON.stringify(f)); }catch(e){} }
-function esc(s){
-  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
-    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function safeIcon(icon){
-  const v = String(icon || "").trim();
-  return /^[a-z0-9\- ]+$/i.test(v) && v ? v : "fas fa-toolbox";
-}
-function resolveUrl(url){
-  const u = String(url || "").trim();
-  if(/^https?:\/\//i.test(u)) return u;
-  return TOOL_BASE + encodeURI(u.replace(/^\/+/, ""));
-}
-let toastTimer = null;
-function toast(msg){
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
-}
+function renderAll(){ renderCategories(); renderTools(); renderPanelList(); }
 
-/* ---------------- Rendering ---------------- */
-function visibleTools(){
-  return tools.filter(t => t && t.active !== false && t.title && t.url)
-    .slice().sort((a,b) => (Number(a.order)||999) - (Number(b.order)||999));
+$("toolSearch").addEventListener("input",renderTools);
+$("categoryList").addEventListener("click",e=>{ const a=e.target.closest("[data-cat]"); if(!a)return; activeCategory=activeCategory===a.dataset.cat?null:a.dataset.cat; $("toolSearch").value=""; renderCategories(); renderTools(); });
+$("toolList").addEventListener("click",e=>{ const c=e.target.closest("[data-url]"); if(c) window.location.href=resolveUrl(c.dataset.url); });
+document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if(g) window.location.href=resolveUrl(g.dataset.go); });
+
+const drawer=$("drawer"),overlay=$("overlay"),dots=$("dots-content");
+$("menu-btn").onclick=()=>{drawer.classList.add("open");overlay.classList.add("active");};
+overlay.onclick=()=>{drawer.classList.remove("open");overlay.classList.remove("active");};
+$("dots-btn").onclick=e=>{e.stopPropagation();dots.classList.toggle("show");};
+window.addEventListener("click",()=>dots.classList.remove("show"));
+const savedName=localStorage.getItem("user_profile_name"),savedImage=localStorage.getItem("user_profile_image");
+if(savedName)$("drawerName").textContent=savedName;
+if(savedImage)$("drawerAvatar").innerHTML='<img src="'+savedImage+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">';
+const bottomNav=document.querySelector(".bottom-nav"),origH=window.innerHeight;
+window.addEventListener("resize",()=>{bottomNav.style.display=window.innerHeight<origH-50?"none":"flex";});
+$("navHome").onclick=()=>{activeCategory=null;$("toolSearch").value="";renderCategories();renderTools();window.scrollTo(0,0);};
+function shareApp(){
+  const link="https://arifmolla123.github.io/Cybertools/",text="Download Cyber Tools — all tools in one place:";
+  if(navigator.share){navigator.share({title:"Cyber Tools",text:text,url:link}).catch(()=>{});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+" "+link).then(()=>toast("Link copied"));}
 }
-function categories(){
-  const set = [];
-  visibleTools().forEach(t => {
-    const c = String(t.category || "General").trim() || "General";
-    if(!set.includes(c)) set.push(c);
+$("shareBtn").onclick=shareApp; $("navShare").onclick=shareApp;
+
+/* hidden entry: 7 quick taps on the logo */
+let taps=0,tapTimer=null;
+$("logo").addEventListener("click",()=>{
+  taps++; clearTimeout(tapTimer); tapTimer=setTimeout(()=>{taps=0;},2500);
+  if(taps>=7){ taps=0; $("secretPanel").classList.add("open"); }
+});
+$("closePanelBtn").onclick=()=>$("secretPanel").classList.remove("open");
+
+function renderPanelList(){
+  const box=$("panelList"); if(!box)return;
+  const list=remoteTools.slice().sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));
+  box.innerHTML=list.length?list.map(t=>'<div class="pitem"><span class="tool-icon" style="margin:0"><i class="'+esc(safeIcon(t.icon))+'"></i></span><span class="meta"><h4>'+esc(t.title)+(t.active===false?" (hidden)":"")+'</h4><small>'+esc(t.category||"General")+" · "+esc(t.url)+'</small></span><button data-edit="'+esc(t.key)+'" aria-label="Edit"><i class="fas fa-pen"></i></button><button data-del="'+esc(t.key)+'" aria-label="Delete"><i class="fas fa-trash"></i></button></div>').join(""):'<p style="color:#888;padding:14px 0;font-size:.85rem">No tools saved online yet. Add one above, or upload the built-in tools.</p>';
+}
+function clearForm(){ editingKey=null; ["fTitle","fDesc","fIcon","fCategory","fUrl","fOrder"].forEach(id=>$(id).value=""); $("fActive").checked=true; $("formTitle").textContent="ADD NEW TOOL"; $("saveBtn").textContent="Save Tool"; $("cancelEditBtn").classList.add("hidden"); }
+$("panelList").addEventListener("click",e=>{
+  const eb=e.target.closest("[data-edit]"),dbtn=e.target.closest("[data-del]");
+  if(eb){ const t=remoteTools.find(x=>x.key===eb.dataset.edit); if(!t)return; editingKey=t.key;
+    $("fTitle").value=t.title||"";$("fDesc").value=t.desc||"";$("fIcon").value=t.icon||"";$("fCategory").value=t.category||"";$("fUrl").value=t.url||"";$("fOrder").value=t.order==null?"":t.order;$("fActive").checked=t.active!==false;
+    $("formTitle").textContent="EDIT TOOL";$("saveBtn").textContent="Update Tool";$("cancelEditBtn").classList.remove("hidden");$("secretPanel").scrollTop=0; }
+  if(dbtn){ const t=remoteTools.find(x=>x.key===dbtn.dataset.del); if(!t||!db)return;
+    if(!confirm('Delete "'+t.title+'" from the app?'))return;
+    db.ref("tools/"+t.key).remove().then(()=>{toast("Tool deleted");if(editingKey===t.key)clearForm();}).catch(()=>toast("Delete failed. Are you logged in?")); }
+});
+$("cancelEditBtn").onclick=clearForm;
+$("saveBtn").onclick=()=>{
+  if(!db||!auth||!auth.currentUser){toast("Please login first");return;}
+  const data={title:$("fTitle").value.trim(),desc:$("fDesc").value.trim(),icon:$("fIcon").value.trim()||"fas fa-toolbox",category:$("fCategory").value.trim()||"General",url:$("fUrl").value.trim(),order:Number($("fOrder").value)||999,active:$("fActive").checked};
+  if(!data.title||!data.url){toast("Tool name and link are required");return;}
+  (editingKey?db.ref("tools/"+editingKey):db.ref("tools").push()).set(data)
+    .then(()=>{toast(editingKey?"Tool updated":"Tool added");clearForm();})
+    .catch(()=>toast("Save failed. Check login and rules."));
+};
+$("seedBtn").onclick=()=>{
+  if(!db||!auth||!auth.currentUser){toast("Please login first");return;}
+  if(!confirm("Upload the built-in tools? Existing saved tools stay."))return;
+  const u={}; FALLBACK_TOOLS.forEach((t,i)=>{u["seed"+(i+1)]=t;});
+  db.ref("tools").update(u).then(()=>toast("Built-in tools uploaded")).catch(()=>toast("Upload failed. Check login and rules."));
+};
+$("loginBtn").onclick=()=>{
+  if(!auth){toast("Not connected. Check internet.");return;}
+  const email=$("loginEmail").value.trim(),pass=$("loginPass").value;
+  if(!email||!pass){toast("Enter email and password");return;}
+  $("loginBtn").textContent="Logging in...";
+  auth.signInWithEmailAndPassword(email,pass)
+    .then(()=>{$("loginPass").value="";toast("Welcome");})
+    .catch(()=>toast("Login failed. Check email and password."))
+    .finally(()=>{$("loginBtn").textContent="Login";});
+};
+$("logoutBtn").onclick=()=>{ if(auth)auth.signOut().then(()=>{ $("secretPanel").classList.remove("open"); toast("Logged out"); }); };
+
+function init(){
+  renderAll();
+  if(typeof firebase==="undefined")return;
+  try{ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.database(); auth=firebase.auth(); }catch(e){ return; }
+  auth.onAuthStateChanged(user=>{
+    $("loginBox").classList.toggle("hidden",!!user);
+    $("panelBox").classList.toggle("hidden",!user);
+    $("panelTitle").textContent=user?"TOOLS PANEL":"LOGIN";
+    if(user)$("who").textContent="Logged in as "+user.email;
   });
-  return ["All"].concat(set);
+  db.ref("tools").on("value",snap=>{
+    const val=snap.val()||{};
+    remoteTools=Object.keys(val).map(k=>Object.assign({key:k},val[k]));
+    const live=remoteTools.filter(t=>t&&t.title&&t.url);
+    if(live.length){ tools=live; try{localStorage.setItem("ct_tools_cache",JSON.stringify(live));}catch(e){} }
+    renderAll();
+  },()=>{});
 }
-function cardHtml(t){
-  const fav = favorites().includes(t.url);
-  return '<button class="card" data-url="' + esc(t.url) + '">' +
-    '<span class="fav' + (fav ? " on" : "") + '" data-fav="' + esc(t.url) + '" role="button" aria-label="Favorite">' +
-      '<i class="fas fa-star"></i></span>' +
-    '<span class="ic"><i class="' + esc(safeIcon(t.icon)) + '"></i></span>' +
-    "<h3>" + esc(t.title) + "</h3><p>" + esc(t.desc) + "</p>" +
-    '<span class="cat">' + esc(t.category || "General") + "</span></button>";
-}
-function renderChips(){
-  const cats = categories();
-  if(!cats.includes(activeCategory)) activeCategory = "All";
-  $("chips").innerHTML = cats.map(c =>
-    '<button class="chip' + (c === activeCategory ? " on" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + "</button>"
-  ).join("");
-}
-function renderHome(){
-  const q = $("searchInput").value.trim().toLowerCase();
-  const list = visibleTools().filter(t =>
-    (activeCategory === "All" || String(t.category || "General") === activeCategory) &&
-    (!q || (t.title + " " + (t.desc||"") + " " + (t.category||"")).toLowerCase().includes(q)));
-  $("toolGrid").innerHTML = list.map(cardHtml).join("");
-  $("homeEmpty").classList.toggle("hidden", list.length > 0);
-  $("toolsLabel").textContent = activeCategory === "All" ? "All Tools" : activeCategory + " Tools";
-}
-function renderFavorites(){
-  const favs = favorites();
-  const list = visibleTools().filter(t => favs.includes(t.url));
-  $("favGrid").innerHTML = list.map(cardHtml).join("");
-  $("favEmpty").classList.toggle("hidden", list.length > 0);
-}
-function renderAll(){ renderChips(); renderHome(); renderFavorites(); renderAdminList(); }
-
-function toggleFavorite(url){
-  let favs = favorites();
-  if(favs.includes(url)){ favs = favs.filter(u => u !== url); toast("Removed from favorites"); }
-  else { favs.push(url); toast("Added to favorites"); }
-  saveFavorites(favs);
-  renderHome(); renderFavorites();
-}
-
-/* ---------------- Navigation ---------------- */
-document.querySelectorAll("nav button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b === btn));
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    $("view-" + btn.dataset.view).classList.add("active");
-    $("mainScroll").scrollTop = 0;
-  });
-});
-$("searchInput").addEventListener("input", renderHome);
-$("chips").addEventListener("click", e => {
-  const chip = e.target.closest("[data-cat]");
-  if(!chip) return;
-  activeCategory = chip.dataset.cat;
-  renderChips(); renderHome();
-});
-document.addEventListener("click", e => {
-  const favBtn = e.target.closest("[data-fav]");
-  if(favBtn){ e.stopPropagation(); toggleFavorite(favBtn.dataset.fav); return; }
-  const card = e.target.closest(".card[data-url]");
-  if(card){
-    /* Navigate this app's WebView itself to the tool page, so the
-       native camera permission, clipboard and download bridges apply.
-       Android Back returns to this home screen. */
-    window.location.href = resolveUrl(card.dataset.url);
-  }
-});
-$("refreshBtn").addEventListener("click", () => {
-  if(firebaseReady){ toast("Refreshing tools..."); listenTools(true); }
-  else { renderAll(); toast("Tools refreshed"); }
-});
-
-/* ---------------- Firebase ---------------- */
-function initFirebase(){
-  if(!firebaseReady){
-    $("adminSetup").classList.remove("hidden");
-    return;
-  }
-  try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    db = firebase.database();
-    auth = firebase.auth();
-  }catch(e){
-    $("adminSetup").classList.remove("hidden");
-    return;
-  }
-  auth.onAuthStateChanged(user => {
-    $("adminLogin").classList.toggle("hidden", !!user);
-    $("adminPanel").classList.toggle("hidden", !user);
-    if(user) $("adminWho").textContent = "Logged in as " + user.email;
-  });
-  listenTools(false);
-}
-let listening = false;
-function listenTools(manual){
-  if(!db) return;
-  if(listening && !manual) return;
-  if(!listening){
-    listening = true;
-    db.ref("tools").on("value", snap => {
-      const val = snap.val() || {};
-      firebaseTools = Object.keys(val).map(k => Object.assign({key:k}, val[k]));
-      const live = firebaseTools.filter(t => t && t.title && t.url);
-      if(live.length){
-        tools = live;               // Firebase list wins when non-empty
-        cacheTools(live);           // offline backup
-      }
-      renderAll();
-    }, () => { if(manual) toast("Could not load tools. Check internet."); });
-  } else if(manual){
-    db.ref("tools").once("value").then(() => toast("Tools refreshed"))
-      .catch(() => toast("Could not load tools. Check internet."));
-  }
-}
-
-/* ---------------- Admin ---------------- */
-function renderAdminList(){
-  const box = $("adminList");
-  if(!box) return;
-  const list = firebaseTools.slice()
-    .sort((a,b) => (Number(a.order)||999) - (Number(b.order)||999));
-  if(!list.length){
-    box.innerHTML = '<p style="padding:14px 0">No tools in Firebase yet. Add one above, or upload the built-in tools.</p>';
-    return;
-  }
-  box.innerHTML = list.map(t =>
-    '<div class="admin-item"><span class="ic"><i class="' + esc(safeIcon(t.icon)) + '"></i></span>' +
-    '<span class="meta"><h4>' + esc(t.title) + (t.active === false ? " (hidden)" : "") + "</h4>" +
-    "<small>" + esc(t.category || "General") + " · " + esc(t.url) + "</small></span>" +
-    '<button class="icon-btn" data-edit="' + esc(t.key) + '" aria-label="Edit"><i class="fas fa-pen"></i></button>' +
-    '<button class="icon-btn del" data-del="' + esc(t.key) + '" aria-label="Delete"><i class="fas fa-trash"></i></button></div>'
-  ).join("");
-}
-function clearForm(){
-  editingKey = null;
-  ["fTitle","fDesc","fIcon","fCategory","fUrl","fOrder"].forEach(id => $(id).value = "");
-  $("fActive").checked = true;
-  $("formTitle").textContent = "Add New Tool";
-  $("saveBtn").textContent = "Save Tool";
-  $("cancelEditBtn").classList.add("hidden");
-}
-$("adminList").addEventListener("click", e => {
-  const editBtn = e.target.closest("[data-edit]");
-  const delBtn = e.target.closest("[data-del]");
-  if(editBtn){
-    const t = firebaseTools.find(x => x.key === editBtn.dataset.edit);
-    if(!t) return;
-    editingKey = t.key;
-    $("fTitle").value = t.title || "";
-    $("fDesc").value = t.desc || "";
-    $("fIcon").value = t.icon || "";
-    $("fCategory").value = t.category || "";
-    $("fUrl").value = t.url || "";
-    $("fOrder").value = t.order == null ? "" : t.order;
-    $("fActive").checked = t.active !== false;
-    $("formTitle").textContent = "Edit Tool";
-    $("saveBtn").textContent = "Update Tool";
-    $("cancelEditBtn").classList.remove("hidden");
-    $("mainScroll").scrollTop = 0;
-  }
-  if(delBtn){
-    const t = firebaseTools.find(x => x.key === delBtn.dataset.del);
-    if(!t || !db) return;
-    if(!confirm('Delete "' + t.title + '" from the app?')) return;
-    db.ref("tools/" + t.key).remove()
-      .then(() => { toast("Tool deleted"); if(editingKey === t.key) clearForm(); })
-      .catch(() => toast("Delete failed. Are you logged in?"));
-  }
-});
-$("cancelEditBtn").addEventListener("click", clearForm);
-$("saveBtn").addEventListener("click", () => {
-  if(!db || !auth || !auth.currentUser){ toast("Please login first"); return; }
-  const data = {
-    title: $("fTitle").value.trim(),
-    desc: $("fDesc").value.trim(),
-    icon: $("fIcon").value.trim() || "fas fa-toolbox",
-    category: $("fCategory").value.trim() || "General",
-    url: $("fUrl").value.trim(),
-    order: Number($("fOrder").value) || 999,
-    active: $("fActive").checked
-  };
-  if(!data.title || !data.url){ toast("Tool name and link are required"); return; }
-  const ref = editingKey ? db.ref("tools/" + editingKey) : db.ref("tools").push();
-  ref.set(data)
-    .then(() => { toast(editingKey ? "Tool updated" : "Tool added"); clearForm(); })
-    .catch(() => toast("Save failed. Check login and rules."));
-});
-$("seedBtn").addEventListener("click", () => {
-  if(!db || !auth || !auth.currentUser){ toast("Please login first"); return; }
-  if(!confirm("Upload the built-in tools to Firebase? Existing Firebase tools stay.")) return;
-  const updates = {};
-  FALLBACK_TOOLS.forEach((t, i) => { updates["seed" + (i + 1)] = t; });
-  db.ref("tools").update(updates)
-    .then(() => toast("Built-in tools uploaded"))
-    .catch(() => toast("Upload failed. Check login and rules."));
-});
-$("loginBtn").addEventListener("click", () => {
-  if(!auth) return;
-  const email = $("loginEmail").value.trim();
-  const pass = $("loginPass").value;
-  if(!email || !pass){ toast("Enter email and password"); return; }
-  $("loginBtn").textContent = "Logging in...";
-  auth.signInWithEmailAndPassword(email, pass)
-    .then(() => { $("loginPass").value = ""; toast("Welcome, Admin"); })
-    .catch(() => toast("Login failed. Check email and password."))
-    .finally(() => { $("loginBtn").textContent = "Login"; });
-});
-$("logoutBtn").addEventListener("click", () => {
-  if(auth) auth.signOut().then(() => toast("Logged out"));
-});
-
-/* ---------------- Start ---------------- */
-renderAll();
-initFirebase();
-setTimeout(() => $("splash").classList.add("hide"), 950);
+init();
 </script>
 </body>
 </html>
