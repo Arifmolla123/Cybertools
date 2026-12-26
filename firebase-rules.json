@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "tools": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "vip_users": {
+      ".read": true,
+      ".write": true
+    },
+    "deleted_accounts": {
+      ".read": true,
+      ".write": true
+    },
+    "vip_plans": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
