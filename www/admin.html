@@ -15,7 +15,13 @@
   #secretPanel.open { display: block; }
   #secretPanel h2 { color: var(--accent); letter-spacing: 2px; font-size: 1.1rem; margin-bottom: 16px; }
   #secretPanel label { display: block; font-size: 0.75rem; color: var(--text-muted); margin: 12px 0 5px; letter-spacing: 1px; }
-  #secretPanel input[type=text], #secretPanel input[type=email], #secretPanel input[type=password], #secretPanel input[type=number] { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px; border-radius: 12px; color: #fff; outline: none; }
+  #secretPanel input[type=text], #secretPanel input[type=email], #secretPanel input[type=password], #secretPanel input[type=number], #secretPanel select { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px; border-radius: 12px; color: #fff; outline: none; }
+  .vip-badge { background: gold; color: #000; font-size: 0.6rem; font-weight: bold; padding: 2px 7px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+  .owner-badge { background: #10240f; color: #9be15d; border: 1px solid rgba(155,225,93,.5); font-size: 0.6rem; font-weight: bold; padding: 2px 7px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+  .builtin-badge { background: #222; color: var(--accent); border: 1px solid rgba(0,255,65,.5); font-size: 0.6rem; font-weight: bold; padding: 2px 7px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+  .pitem { flex-wrap: wrap; }
+  .pitem .actions { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+  .pitem .actions button { width: auto; height: auto; padding: 8px 11px; font-size: .72rem; font-weight: bold; }
   .pbtn { width: 100%; background: var(--accent); color: #000; border: none; padding: 13px; border-radius: 12px; font-weight: bold; margin-top: 16px; cursor: pointer; }
   .pbtn.ghost { background: var(--card); color: #fff; border: 1px solid #333; }
   .pitem { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid rgba(0,255,65,0.3); border-radius: 15px; padding: 12px; margin-top: 10px; }
@@ -47,6 +53,7 @@
     <label>CATEGORY</label><input type="text" id="fCategory">
     <label>LINK / PATH</label><input type="text" id="fUrl" placeholder="tools/example.html">
     <label>ORDER NUMBER</label><input type="number" id="fOrder">
+    <label>TOOL TYPE</label><select id="fVipType"><option value="normal">Normal</option><option value="vip">VIP</option></select>
     <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:.85rem"><input type="checkbox" id="fActive" checked> Show in app</label>
     <button class="pbtn" id="saveBtn">Save Tool</button>
     <button class="pbtn ghost hidden" id="cancelEditBtn">Cancel Edit</button>
@@ -63,9 +70,12 @@
     <label>DESCRIPTION</label><input type="text" id="gDesc">
     <label>ICON (Font Awesome class)</label><input type="text" id="gIcon" placeholder="fas fa-magic">
     <label>CATEGORY</label><input type="text" id="gCategory">
+    <label>TOOL TYPE</label><select id="gVipType"><option value="normal">Normal</option><option value="vip">VIP</option></select>
     <label>TOOL FILE (.html)</label><input type="file" id="gFile" accept=".html,text/html">
     <button class="pbtn" id="ghUploadBtn">Upload to GitHub</button>
     <p class="pstatus" id="ghStatus"></p>
+    <h2 style="margin-top:26px" id="allToolsTitle">ALL TOOLS</h2>
+    <p class="pnote" id="allToolsNote">Built-in tools (already inside the app) and tools saved online both show here. For a built-in tool, Edit / Hide / Make VIP / Make Normal saves your change online and it applies in the app at once. Delete on a built-in tool only hides it from the app &mdash; the tool file stays inside the APK, and you can show it again with the Show button.</p>
     <div id="panelList"></div>
     <button class="pbtn ghost" id="logoutBtn">Logout</button>
   </div>
@@ -120,7 +130,22 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var esc = window.__ctEsc, safeIcon = window.__ctSafeIcon;
-  var db = null, auth = null, remoteTools = [], editingKey = null;
+  var db = null, auth = null, remoteTools = [], editingKey = null, editingBuiltinUrl = null;
+  var OWNER_UID = "b8dcrKTvIBNulKe0FCbPoykmiZX2";
+  var TEAM_UID = "ONwBA1SWZYVCH7qFeDk1WWuVT902";
+  function currentUser() { return auth && auth.currentUser; }
+  function isOwner() { var u = currentUser(); return !!u && u.uid === OWNER_UID; }
+  function ownerOf(t) { return (t && t.ownerUid) || OWNER_UID; }
+  function canManage(t) {
+    var u = currentUser(); if (!u || !t) return false;
+    return isOwner() || ownerOf(t) === u.uid;
+  }
+  function ownerLabel(t) {
+    var u = currentUser();
+    if (u && ownerOf(t) === u.uid) return "Mine";
+    if (ownerOf(t) === TEAM_UID) return "Team" + (t.ownerEmail ? " \u00b7 " + t.ownerEmail : "");
+    return t.ownerEmail || "Owner";
+  }
 
 
   var toastT = null;
@@ -131,44 +156,129 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
 
   $("homeBtn").onclick = function () { window.location.href = "index.html"; };
 
+  function builtinTools() {
+    return (window.__ctHardcodedTools || []).map(function (t, i) {
+      var o = {}; for (var p in t) o[p] = t[p];
+      if (o.order == null) o.order = i + 1;
+      return o;
+    });
+  }
+  function remoteByUrl(url) {
+    return remoteTools.filter(function (t) { return t.url === url; })[0] || null;
+  }
+  /* Merged admin list: built-in tools (tools.js) + Firebase tools.
+     A Firebase entry with the same url wins over the built-in one. */
+  function mergedTools() {
+    var out = [], seen = {};
+    builtinTools().forEach(function (b) {
+      var r = remoteByUrl(b.url);
+      var t = r || b;
+      var o = {}; for (var p in t) o[p] = t[p];
+      o.builtin = true; o.key = r ? r.key : null;
+      out.push(o); seen[b.url] = true;
+    });
+    remoteTools.forEach(function (r) {
+      if (!seen[r.url]) { var o = {}; for (var p in r) o[p] = r[p]; o.builtin = false; out.push(o); }
+    });
+    return out.sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+  }
+  /* Owner sees everything. Team (any non-owner) sees ONLY own Firebase
+     tools: built-in tools and the owner's tools are never listed. */
+  function visibleTools() {
+    var u = currentUser();
+    if (!u) return [];
+    if (isOwner()) return mergedTools();
+    return remoteTools.filter(function (t) { return t.ownerUid === u.uid; })
+      .map(function (r) { var o = {}; for (var p in r) o[p] = r[p]; o.builtin = false; return o; })
+      .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+  }
+  function entryFrom(t, changes) {
+    var data = {
+      title: t.title || "", desc: t.desc || "",
+      icon: t.icon || "fas fa-toolbox",
+      category: t.category || "General",
+      url: t.url,
+      order: Number(t.order) || 999,
+      active: t.active !== false,
+      vip: t.vip === true,
+      ownerUid: t.ownerUid || (currentUser() ? currentUser().uid : OWNER_UID),
+      ownerEmail: t.ownerEmail || (currentUser() ? currentUser().email : "")
+    };
+    for (var p in (changes || {})) data[p] = changes[p];
+    return data;
+  }
+  function saveEntry(t, changes, doneMsg) {
+    if (!db || !auth || !auth.currentUser) { toast("Please login first"); return; }
+    if (!canManage(t)) { toast("This tool belongs to the owner. You cannot change it."); return; }
+    var data = entryFrom(t, changes);
+    var existing = t.key ? t : remoteByUrl(t.url);
+    (existing && existing.key ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(data)
+      .then(function () { toast(doneMsg); })
+      .catch(function () { toast("Save failed. Check login and rules."); });
+  }
   function renderPanelList() {
     var box = $("panelList"); if (!box) return;
-    var list = remoteTools.slice().sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
-    box.innerHTML = list.length ? list.map(function (t) {
+    var list = visibleTools();
+    box.innerHTML = list.length ? list.map(function (t, idx) {
       return '<div class="pitem"><span class="tool-icon" style="margin:0"><i class="' + safeIcon(t.icon) + '"></i></span>' +
-        '<span class="meta"><h4>' + esc(t.title) + (t.active === false ? " (hidden)" : "") + '</h4>' +
+        '<span class="meta"><h4>' + esc(t.title) +
+        (t.builtin ? '<span class="builtin-badge">Built-in</span>' : "") +
+        '<span class="owner-badge">' + esc(ownerLabel(t)) + '</span>' +
+        (t.vip === true ? '<span class="vip-badge"><i class="fas fa-crown"></i> VIP</span>' : "") +
+        (t.active === false ? " (hidden)" : "") + '</h4>' +
         '<small>' + esc(t.category || "General") + " \u00b7 " + esc(t.url) + '</small></span>' +
-        '<button data-edit="' + esc(t.key) + '" aria-label="Edit"><i class="fas fa-pen"></i></button>' +
-        '<button data-del="' + esc(t.key) + '" aria-label="Delete"><i class="fas fa-trash"></i></button></div>';
-    }).join("") : '<p style="color:#888;padding:14px 0;font-size:.85rem">No tools saved online yet. Add one above, or upload the built-in tools.</p>';
+        '<span class="actions">' +
+        '<button data-act="edit" data-idx="' + idx + '"><i class="fas fa-pen"></i> Edit</button>' +
+        '<button data-act="toggle-active" data-idx="' + idx + '">' + (t.active === false ? '<i class="fas fa-eye"></i> Show' : '<i class="fas fa-eye-slash"></i> Hide') + '</button>' +
+        '<button data-act="toggle-vip" data-idx="' + idx + '"><i class="fas fa-crown"></i> ' + (t.vip === true ? "Make Normal" : "Make VIP") + '</button>' +
+        '<button data-act="del" data-idx="' + idx + '"><i class="fas fa-trash"></i> Delete</button>' +
+        '</span></div>';
+    }).join("") : '<p style="color:#888;padding:14px 0;font-size:.85rem">No tools found.</p>';
   }
   function clearForm() {
-    editingKey = null;
+    editingKey = null; editingBuiltinUrl = null;
     ["fTitle","fDesc","fIcon","fCategory","fUrl","fOrder"].forEach(function (id) { $(id).value = ""; });
     $("fActive").checked = true;
+    $("fVipType").value = "normal";
     $("formTitle").textContent = "ADD NEW TOOL";
     $("saveBtn").textContent = "Save Tool";
     $("cancelEditBtn").classList.add("hidden");
   }
   $("panelList").addEventListener("click", function (e) {
-    var eb = e.target.closest("[data-edit]"), dbtn = e.target.closest("[data-del]");
-    if (eb) {
-      var t = remoteTools.filter(function (x) { return x.key === eb.dataset.edit; })[0];
-      if (!t) return; editingKey = t.key;
+    var btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    var t = visibleTools()[Number(btn.dataset.idx)];
+    if (!t) return;
+    if (!canManage(t)) { toast("This tool belongs to the owner. You cannot change it."); return; }
+    var act = btn.dataset.act;
+    if (act === "edit") {
+      editingKey = t.key || null;
+      editingBuiltinUrl = t.builtin ? t.url : null;
       $("fTitle").value = t.title || ""; $("fDesc").value = t.desc || "";
       $("fIcon").value = t.icon || ""; $("fCategory").value = t.category || "";
       $("fUrl").value = t.url || ""; $("fOrder").value = t.order == null ? "" : t.order;
       $("fActive").checked = t.active !== false;
+      $("fVipType").value = t.vip === true ? "vip" : "normal";
       $("formTitle").textContent = "EDIT TOOL"; $("saveBtn").textContent = "Update Tool";
       $("cancelEditBtn").classList.remove("hidden"); window.scrollTo(0,0);
-    }
-    if (dbtn) {
-      var d = remoteTools.filter(function (x) { return x.key === dbtn.dataset.del; })[0];
-      if (!d || !db) return;
-      if (!confirm('Delete "' + d.title + '" from the app?')) return;
-      db.ref("tools/" + d.key).remove()
-        .then(function () { toast("Tool deleted"); if (editingKey === d.key) clearForm(); })
-        .catch(function () { toast("Delete failed. Are you logged in?"); });
+    } else if (act === "toggle-active") {
+      saveEntry(t, { active: t.active === false },
+        t.active === false ? "Tool is now showing in the app" : "Tool hidden from the app");
+    } else if (act === "toggle-vip") {
+      saveEntry(t, { vip: t.vip !== true },
+        t.vip === true ? "Tool is now Normal" : "Tool is now VIP");
+    } else if (act === "del") {
+      if (!db || !auth || !auth.currentUser) { toast("Please login first"); return; }
+      if (t.builtin) {
+        if (!confirm('Hide "' + t.title + '" from the app? The built-in file stays inside the APK, but users will not see this tool. You can show it again later.')) return;
+        saveEntry(t, { active: false }, "Tool hidden from the app");
+        if (editingKey && editingKey === t.key) clearForm();
+      } else {
+        if (!confirm('Delete "' + t.title + '" from the app?')) return;
+        db.ref("tools/" + t.key).remove()
+          .then(function () { toast("Tool deleted"); if (editingKey === t.key) clearForm(); })
+          .catch(function () { toast("Delete failed. Are you logged in?"); });
+      }
     }
   });
   $("cancelEditBtn").onclick = clearForm;
@@ -180,22 +290,31 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       category: $("fCategory").value.trim() || "General",
       url: $("fUrl").value.trim(),
       order: Number($("fOrder").value) || 999,
-      active: $("fActive").checked
+      active: $("fActive").checked,
+      vip: $("fVipType").value === "vip"
     };
     if (!data.title || !data.url) { toast("Tool name and link are required"); return; }
-    (editingKey ? db.ref("tools/" + editingKey) : db.ref("tools").push()).set(data)
-      .then(function () { toast(editingKey ? "Tool updated" : "Tool added"); clearForm(); })
+    var existing = editingKey ? (remoteTools.filter(function (t) { return t.key === editingKey; })[0] || { key: editingKey })
+      : (editingBuiltinUrl ? remoteByUrl(editingBuiltinUrl) : null) || remoteByUrl(data.url);
+    var builtinClash = builtinTools().filter(function (t) { return t.url === data.url; })[0];
+    if (!isOwner() && ((existing && !canManage(existing)) || (builtinClash && !editingKey))) {
+      toast("That link belongs to an owner tool. Use a different link."); return;
+    }
+    data.ownerUid = existing && existing.ownerUid ? existing.ownerUid : auth.currentUser.uid;
+    data.ownerEmail = existing && existing.ownerEmail ? existing.ownerEmail : auth.currentUser.email;
+    (existing && existing.key ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(data)
+      .then(function () { toast(existing ? "Tool updated" : "Tool added"); clearForm(); })
       .catch(function () { toast("Save failed. Check login and rules."); });
   };
   $("seedBtn").onclick = function () {
     if (!db || !auth || !auth.currentUser) { toast("Please login first"); return; }
-    if (!confirm("Upload the built-in tools? Existing saved tools stay.")) return;
+    if (!isOwner()) { toast("Only the owner can upload built-in tools."); return; }
+    var missing = builtinTools().filter(function (t) { return !remoteByUrl(t.url); });
+    if (!missing.length) { toast("All built-in tools are already saved online"); return; }
+    if (!confirm("Upload " + missing.length + " built-in tool(s) that are not saved online yet? Your existing changes stay.")) return;
     var u = {};
-    (window.__ctHardcodedTools || []).forEach(function (t, i) {
-      u["seed" + (i + 1)] = {
-        title: t.title, desc: t.desc || "", icon: t.icon || "fas fa-toolbox",
-        url: t.url, category: t.category || "General", order: i + 1, active: true
-      };
+    missing.forEach(function (t) {
+      u[db.ref("tools").push().key] = entryFrom(t, {});
     });
     db.ref("tools").update(u)
       .then(function () { toast("Built-in tools uploaded"); })
@@ -261,6 +380,11 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (file.size > 900 * 1024) { ghStatus("File is too large (over 900 KB). Make it smaller, then upload."); return; }
     if (!token) { ghStatus("Add your GitHub token in the GITHUB TOKEN section above first."); return; }
     var filename = ghSanitize(file.name);
+    var clashRemote = remoteByUrl("tools/" + filename);
+    var clashBuiltin = builtinTools().filter(function (t) { return t.url === "tools/" + filename; })[0];
+    if (!isOwner() && (clashBuiltin || (clashRemote && !canManage(clashRemote)))) {
+      ghStatus("That file name belongs to an owner tool. Rename your file, then upload."); return;
+    }
     var api = "https://api.github.com/repos/Arifmolla123/Cybertools/contents/tools/" + encodeURIComponent(filename);
     var headers = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" };
     var btn = $("ghUploadBtn"); btn.disabled = true; btn.textContent = "Uploading...";
@@ -285,15 +409,18 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
         title: title, desc: $("gDesc").value.trim(),
         icon: $("gIcon").value.trim() || "fas fa-toolbox",
         category: $("gCategory").value.trim() || "General",
-        url: "tools/" + filename, order: maxOrder + 1, active: true
+        url: "tools/" + filename, order: maxOrder + 1, active: true,
+        vip: $("gVipType").value === "vip"
       };
       var existing = remoteTools.filter(function (t) { return t.url === entry.url; })[0];
+      entry.ownerUid = existing && existing.ownerUid ? existing.ownerUid : auth.currentUser.uid;
+      entry.ownerEmail = existing && existing.ownerEmail ? existing.ownerEmail : auth.currentUser.email;
       return (existing ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(entry);
     }).then(function () {
       ghStatus("Done. File is on GitHub and the tool is now in the app. It opens from the website until the next APK bundles it inside.");
       toast("Tool uploaded to GitHub");
       $("gTitle").value = ""; $("gDesc").value = ""; $("gIcon").value = "";
-      $("gCategory").value = ""; $("gFile").value = "";
+      $("gCategory").value = ""; $("gFile").value = ""; $("gVipType").value = "normal";
     }).catch(function (e) {
       ghStatus(e && e.message ? e.message : "Upload failed. Check internet and token, then try again.");
     }).then(function () { btn.disabled = false; btn.textContent = "Upload to GitHub"; });
@@ -314,6 +441,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     });
   };
 
+  renderPanelList();
   if (typeof firebase === "undefined") return;
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
@@ -323,7 +451,15 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     $("loginBox").classList.toggle("hidden", !!user);
     $("panelBox").classList.toggle("hidden", !user);
     $("panelTitle").textContent = user ? "TOOLS PANEL" : "LOGIN";
-    if (user) $("who").textContent = "Logged in as " + user.email;
+    if (user) {
+      $("who").textContent = "Logged in as " + user.email + (isOwner() ? " (Owner \u2014 you see all tools)" : " (Team \u2014 you see only your own tools)");
+      $("seedBtn").classList.toggle("hidden", !isOwner());
+      $("allToolsTitle").textContent = isOwner() ? "ALL TOOLS" : "MY TOOLS";
+      $("allToolsNote").textContent = isOwner()
+        ? "Built-in tools and every saved tool show here, including team tools. The label on each tool shows whose it is. You can edit or delete team tools too; the tool stays in the team member's name."
+        : "Only tools you added show here. You can add, edit, hide, make VIP, upload and delete your own tools.";
+    }
+    renderPanelList();
   });
   db.ref("tools").on("value", function (snap) {
     var val = snap.val() || {};

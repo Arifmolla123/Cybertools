@@ -128,6 +128,8 @@
   }
   .tool-card h4 { font-size: 0.85rem; margin-bottom: 4px; word-break: break-word; }
   .tool-card p { font-size: 0.68rem; color: #888; line-height: 1.2; }
+  .vip-badge { position: absolute; top: 8px; right: 8px; background: gold; color: #000; font-size: 0.6rem; font-weight: bold; padding: 3px 7px; border-radius: 20px; letter-spacing: 0.5px; z-index: 2; }
+  .vip-badge i { margin-right: 3px; }
 
   .empty-msg {
     grid-column: 1 / -1;
@@ -304,9 +306,26 @@ window.__ctSafeIcon = function (i) {
   var searchInput = document.getElementById("toolSearch");
 
   var hardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS : __CT_FALLBACK_TOOLS;
+  /* Merge: built-in tools are the base; a Firebase entry with the same url
+     wins (edited / hidden active:false / VIP), Firebase-only tools are added. */
+  window.__ctMergeTools = function (remote) {
+    var out = [], seen = {};
+    hardcodedTools.forEach(function (b, i) {
+      var r = null;
+      (remote || []).forEach(function (t) { if (t && t.url === b.url) r = t; });
+      var t = r || b, o = {};
+      for (var p in t) o[p] = t[p];
+      if (o.order == null) o.order = i + 1;
+      out.push(o); seen[b.url] = true;
+    });
+    (remote || []).forEach(function (t) {
+      if (t && t.title && t.url && !seen[t.url]) out.push(t);
+    });
+    return out;
+  };
   var cachedTools = null;
   try { cachedTools = JSON.parse(localStorage.getItem("ct_tools_cache") || "null"); } catch (e) {}
-  var allTools = (cachedTools && cachedTools.length) ? cachedTools : hardcodedTools;
+  var allTools = window.__ctMergeTools(cachedTools && cachedTools.length ? cachedTools : []);
   var allCategories = (window.CATEGORIES && window.CATEGORIES.length) ? window.CATEGORIES : __CT_FALLBACK_CATEGORIES;
   window.__ctHardcodedTools = hardcodedTools;
   window.__ctApplyTools = function (list) { allTools = list; renderCategories(); refresh(); };
@@ -354,7 +373,16 @@ window.__ctSafeIcon = function (i) {
       if (idx >= 8) {
         a.style.animationDelay = Math.min(0.85 + (idx - 8) * 0.1, 1.5) + "s";
       }
+      if (tool.vip === true) {
+        a.addEventListener("click", function (e) {
+          if (localStorage.getItem("vip_status") !== "active") {
+            e.preventDefault(); e.stopPropagation();
+            window.checkVipAccess();
+          }
+        });
+      }
       a.innerHTML =
+        (tool.vip === true ? '<span class="vip-badge"><i class="fas fa-crown"></i>VIP</span>' : '') +
         '<div class="tool-icon"><i class="' + window.__ctSafeIcon(tool.icon) + '"></i></div>' +
         '<h4>' + window.__ctEsc(tool.title) + '</h4>' +
         '<p>' + window.__ctEsc(tool.desc) + '</p>';
@@ -542,13 +570,11 @@ window.__ctSafeIcon = function (i) {
       var o = { key: k }; for (var p in val[k]) o[p] = val[k][p]; return o;
     });
     var live = remoteTools.filter(function (t) { return t && t.title && t.url; });
-    if (live.length) {
-      try { localStorage.setItem("ct_tools_cache", JSON.stringify(live)); } catch (e) {}
-      window.__ctApplyTools(live);
-    } else {
-      try { localStorage.removeItem("ct_tools_cache"); } catch (e) {}
-      window.__ctApplyTools(window.__ctHardcodedTools);
-    }
+    try {
+      if (live.length) localStorage.setItem("ct_tools_cache", JSON.stringify(live));
+      else localStorage.removeItem("ct_tools_cache");
+    } catch (e) {}
+    window.__ctApplyTools(window.__ctMergeTools(live));
   }, function () { /* unreachable: cached/hardcoded tools stay */ });
 })();
 </script>
