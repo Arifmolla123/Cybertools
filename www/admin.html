@@ -67,7 +67,7 @@
     <button class="pbtn" id="saveTokenBtn">Save / Change Token</button>
     <button class="pbtn ghost" id="removeTokenBtn">Remove Token</button>
     <h2 style="margin-top:26px">UPLOAD TOOL FILE TO GITHUB</h2>
-    <p class="pnote">The file goes to your GitHub Cybertools repo (tools folder), not Firebase storage. Create a fine-grained token on GitHub for ONLY the Cybertools repo with Contents read and write, and save it in the GITHUB TOKEN section above.</p>
+    <p class="pnote">The file goes to your GitHub Cybertools repo, not Firebase storage. Normal tools go to the <b>tools</b> folder, VIP tools go to the <b>tools/vip</b> folder. Create a fine-grained token on GitHub for ONLY the Cybertools repo with Contents read and write, and save it in the GITHUB TOKEN section above.</p>
     <label>TOOL NAME</label><input type="text" id="gTitle">
     <label>DESCRIPTION</label><input type="text" id="gDesc">
     <label>ICON (Font Awesome class)</label><input type="text" id="gIcon" placeholder="fas fa-magic">
@@ -459,16 +459,20 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (file.size > 900 * 1024) { ghStatus("File is too large (over 900 KB). Make it smaller, then upload."); return; }
     if (!token) { ghStatus("Add your GitHub token in the GITHUB TOKEN section above first."); return; }
     var filename = ghSanitize(file.name);
+    var isVipUpload = $("gVipType").value === "vip";
+    /* VIP tools live in the GitHub tools/vip folder, Normal tools in tools/ */
+    var toolPath = (isVipUpload ? "tools/vip/" : "tools/") + filename;
     var ghWasExisting = true;
-    var clashRemote = remoteByUrl("tools/" + filename);
-    var clashBuiltin = builtinTools().filter(function (t) { return t.url === "tools/" + filename; })[0];
+    var clashRemote = remoteByUrl(toolPath);
+    var clashBuiltin = builtinTools().filter(function (t) { return t.url === toolPath; })[0];
     if (!isOwner() && (clashBuiltin || (clashRemote && !canManage(clashRemote)))) {
       ghStatus("That file name belongs to an owner tool. Rename your file, then upload."); return;
     }
-    var api = "https://api.github.com/repos/Arifmolla123/Cybertools/contents/tools/" + encodeURIComponent(filename);
+    var api = "https://api.github.com/repos/Arifmolla123/Cybertools/contents/" +
+      toolPath.split("/").map(encodeURIComponent).join("/");
     var headers = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" };
     var btn = $("ghUploadBtn"); btn.disabled = true; btn.textContent = "Uploading...";
-    ghStatus("Uploading " + filename + " to GitHub...");
+    ghStatus("Uploading " + filename + " to GitHub (" + toolPath + ")...");
     file.arrayBuffer().then(function (buf) {
       var content = ghB64(buf);
       return fetch(api, { headers: headers }).then(function (r) {
@@ -489,8 +493,8 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
         title: title, desc: $("gDesc").value.trim(),
         icon: $("gIcon").value.trim() || "fas fa-toolbox",
         category: $("gCategory").value.trim() || "General",
-        url: "tools/" + filename, order: maxOrder + 1, active: true,
-        vip: $("gVipType").value === "vip",
+        url: toolPath, order: maxOrder + 1, active: true,
+        vip: isVipUpload,
         popular: $("gPopular").checked
       };
       var existing = remoteTools.filter(function (t) { return t.url === entry.url; })[0];
@@ -499,7 +503,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       entry.ownerEmail = existing && existing.ownerEmail ? existing.ownerEmail : auth.currentUser.email;
       return (existing ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(entry);
     }).then(function () {
-      ghStatus("Done. File is on GitHub and the tool is now in the app. It opens from the website until the next APK bundles it inside.");
+      ghStatus("Done. File uploaded to GitHub at " + toolPath + " and the tool is now in the app. It opens from the website until the next APK bundles it inside.");
       toast("Tool uploaded to GitHub");
       if (!ghWasExisting) notifyNewTool(title);
       $("gTitle").value = ""; $("gDesc").value = ""; $("gIcon").value = "";
