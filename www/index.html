@@ -177,9 +177,68 @@
   #toast { position: fixed; left: 50%; bottom: 95px; transform: translateX(-50%) translateY(20px); background: var(--card); color: #fff; border: 1px solid rgba(0,255,65,0.4); padding: 11px 18px; border-radius: 12px; font-size: 0.82rem; opacity: 0; pointer-events: none; transition: .25s; z-index: 3000; max-width: 88vw; text-align: center; }
   #toast.show { opacity: 1; transform: translateX(-50%); }
   .logo { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+  /* ===== Splash loading animation ===== */
+  #splash{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity .45s ease,transform .45s ease}
+  #splash.hide{opacity:0;transform:scale(1.06);pointer-events:none}
+  #splash::before{content:"0101 1100 1010 0110 1001 0011 1110 0101 1011 0100 1101 0010";position:absolute;inset:-20px;color:rgba(0,255,65,.07);font-family:monospace;font-size:15px;letter-spacing:8px;line-height:2.2;word-break:break-all;animation:splashMatrix 3s linear infinite}
+  @keyframes splashMatrix{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+  .splash-ring-wrap{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center;margin-bottom:26px}
+  .splash-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#00ff41;border-right-color:rgba(0,255,65,.35);animation:splashSpin 1.1s linear infinite;filter:drop-shadow(0 0 12px rgba(0,255,65,.8))}
+  .splash-ring2{inset:14px;border-top-color:#00e5ff;border-right-color:transparent;border-bottom-color:rgba(0,229,255,.4);animation:splashSpinRev 1.6s linear infinite;filter:drop-shadow(0 0 10px rgba(0,229,255,.7))}
+  .splash-ring3{inset:28px;border-top-color:gold;border-right-color:transparent;animation:splashSpin 2.2s linear infinite}
+  @keyframes splashSpin{to{transform:rotate(360deg)}}
+  @keyframes splashSpinRev{to{transform:rotate(-360deg)}}
+  .splash-icon{font-size:44px;color:#00ff41;text-shadow:0 0 18px #00ff41,0 0 42px rgba(0,255,65,.7);animation:splashPulse 1s ease-in-out infinite alternate}
+  @keyframes splashPulse{from{transform:scale(.92)}to{transform:scale(1.08)}}
+  .splash-logo{position:relative;font-size:34px;font-weight:900;letter-spacing:5px;color:#00ff41;text-align:center;text-shadow:0 0 12px #00ff41,0 0 34px rgba(0,255,65,.75),0 0 70px rgba(0,255,65,.45);animation:splashGlow 1s ease-in-out infinite alternate,splashRise .7s ease-out both}
+  @keyframes splashGlow{from{text-shadow:0 0 8px #00ff41,0 0 22px rgba(0,255,65,.6)}to{text-shadow:0 0 16px #00ff41,0 0 44px rgba(0,255,65,.95),0 0 90px rgba(0,255,65,.6)}}
+  @keyframes splashRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .splash-sub{position:relative;margin-top:8px;color:#9be7ae;font-size:11px;letter-spacing:5px}
+  .splash-bar{position:relative;width:min(260px,72vw);height:8px;margin-top:34px;background:#111;border:1px solid rgba(0,255,65,.45);border-radius:20px;overflow:hidden;box-shadow:0 0 18px rgba(0,255,65,.35)}
+  .splash-fill{height:100%;width:0;background:linear-gradient(90deg,#007a1f,#00ff41,#b6ffcb);border-radius:20px;box-shadow:0 0 16px #00ff41;animation:splashLoad 1.7s ease-out forwards}
+  @keyframes splashLoad{0%{width:0}55%{width:68%}82%{width:88%}100%{width:100%}}
+  .splash-scan{position:absolute;top:0;bottom:0;width:45px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:splashScan 1.1s linear infinite}
+  @keyframes splashScan{from{left:-50px}to{left:105%}}
+  .splash-text{position:relative;margin-top:14px;color:#00ff41;font-family:monospace;font-size:13px;letter-spacing:3px}
+  .splash-pct{color:#fff}
 </style>
 </head>
 <body>
+
+<div id="splash" aria-hidden="true">
+  <div class="splash-ring-wrap">
+    <div class="splash-ring"></div><div class="splash-ring splash-ring2"></div><div class="splash-ring splash-ring3"></div>
+    <i class="fas fa-terminal splash-icon"></i>
+  </div>
+  <div class="splash-logo">CYBER TOOLS</div>
+  <div class="splash-sub">ALL TOOLS IN ONE APP</div>
+  <div class="splash-bar"><div class="splash-fill"></div><div class="splash-scan"></div></div>
+  <div class="splash-text">LOADING TOOLS... <span class="splash-pct" id="splashPct">0%</span></div>
+</div>
+<script>
+(function(){
+  var splash=document.getElementById('splash');
+  try{
+    if(sessionStorage.getItem('cyberSplashShown')){splash.remove();return;}
+    sessionStorage.setItem('cyberSplashShown','1');
+  }catch(e){}
+  var pct=document.getElementById('splashPct'),start=Date.now(),done=false;
+  var timer=setInterval(function(){
+    var n=Math.min(100,Math.round((Date.now()-start)/17));
+    if(pct)pct.textContent=n+'%';
+    if(n>=100)clearInterval(timer);
+  },30);
+  function removeSplash(){
+    if(done)return;done=true;clearInterval(timer);
+    if(pct)pct.textContent='100%';
+    splash.classList.add('hide');
+    setTimeout(function(){if(splash.parentNode)splash.remove();},500);
+  }
+  setTimeout(removeSplash,1900);
+  setTimeout(function(){if(splash.parentNode)splash.remove();},2800);
+})();
+</script>
 
 <div class="overlay" id="overlay"></div>
 
