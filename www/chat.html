@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cyber Tools - Group Chat</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#eee;height:100dvh;overflow:hidden}
+.chat-container{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(700px 400px at 50% -10%,rgba(0,255,65,.14),transparent 60%),#050805}
+.chat-header{padding:12px 14px;background:rgba(10,16,10,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,255,65,.45);box-shadow:0 4px 28px rgba(0,255,65,.14);display:flex;align-items:center;gap:11px;flex-shrink:0;z-index:5}
+.back-btn{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#00ff41;background:rgba(0,255,65,.07);border:1px solid rgba(0,255,65,.45);text-decoration:none}
+.logo{width:42px;height:42px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#000;font-size:1.1rem;background:radial-gradient(circle at 32% 28%,#baffc9,#00ff41 55%,#00992a);box-shadow:0 0 20px rgba(0,255,65,.65)}
+.title{flex:1;min-width:0}.title h2{font-size:1rem;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title p{font-size:.66rem;color:#8fe6a8;display:flex;align-items:center;gap:5px;margin-top:2px}
+.online-dot{width:7px;height:7px;border-radius:50%;background:#00ff41;box-shadow:0 0 9px #00ff41;animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.notif-toggle{display:flex;align-items:center;gap:7px;background:rgba(0,255,65,.06);border:1px solid rgba(0,255,65,.4);border-radius:30px;padding:6px 8px 6px 11px;cursor:pointer;flex:none}
+.notif-toggle i{color:#00ff41;font-size:.95rem}.notif-toggle.off i{color:#777}
+.notif-toggle span{font-size:.62rem;font-weight:800;letter-spacing:.5px;color:#b6ffcb}.notif-toggle.off span{color:#888}
+.switch{width:36px;height:20px;border-radius:20px;background:#00ff41;position:relative;transition:.25s;box-shadow:0 0 12px rgba(0,255,65,.55)}
+.switch::after{content:'';position:absolute;top:2px;left:18px;width:16px;height:16px;border-radius:50%;background:#000;transition:.25s}
+.notif-toggle.off .switch{background:#333;box-shadow:none}.notif-toggle.off .switch::after{left:2px;background:#999}
+.profile-badge{background:rgba(255,255,255,.05);border:1px solid rgba(0,255,65,.3);padding:3px 10px 3px 3px;border-radius:40px;display:flex;align-items:center;gap:6px;font-size:.7rem;flex:none}
+.profile-badge img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid #00ff41}
+.vip-icon{color:gold;font-size:.8rem;text-shadow:0 0 10px rgba(255,215,0,.8)}
+.warning-banner{background:linear-gradient(90deg,#3a0000,#220000);color:#ff9a9a;text-align:center;padding:8px;font-size:.76rem;flex-shrink:0}
+.messages-area{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:13px;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.message{display:flex;align-items:flex-end;gap:9px;animation:fadeIn .28s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.message-avatar img{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(0,255,65,.75);object-fit:cover;background:#161616;box-shadow:0 0 12px rgba(0,255,65,.3)}
+.message-content{background:linear-gradient(145deg,#1d1d1d,#131313);border:1px solid rgba(255,255,255,.08);padding:9px 14px;border-radius:19px 19px 19px 6px;max-width:76%;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.message.own{flex-direction:row-reverse}
+.message.own .message-content{background:linear-gradient(145deg,#123d1b,#0a2410);border-color:rgba(0,255,65,.5);border-radius:19px 19px 6px 19px;box-shadow:0 0 20px rgba(0,255,65,.16)}
+.message-name{font-weight:700;font-size:.78rem;color:#00ff41;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.message-time{font-size:.63rem;color:#8a8a8a;font-weight:400}
+.message-text{font-size:.92rem;margin-top:3px;word-wrap:break-word;line-height:1.45;white-space:pre-wrap}
+.empty-note{text-align:center;color:#777;padding:44px 20px;line-height:1.7}
+.input-area{display:flex;gap:10px;padding:11px 14px calc(11px + env(safe-area-inset-bottom));background:rgba(10,16,10,.94);border-top:1px solid rgba(0,255,65,.3);flex-shrink:0;align-items:center}
+.input-area input{flex:1;background:#161616;border:1px solid rgba(0,255,65,.35);padding:13px 18px;border-radius:40px;color:#fff;outline:none;font-size:.95rem;min-width:0}
+.input-area input:focus{border-color:#00ff41;box-shadow:0 0 16px rgba(0,255,65,.35)}
+.input-area button{background:radial-gradient(circle at 32% 28%,#baffc9,#00ff41 60%,#00b32d);border:none;width:48px;height:48px;flex:none;border-radius:50%;cursor:pointer;color:#000;font-size:1.05rem;box-shadow:0 0 20px rgba(0,255,65,.55);transition:.2s}
+.input-area button:active{transform:scale(.9)}
+button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.new-msg-btn{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;z-index:6;background:#00ff41;color:#000;border:none;border-radius:30px;padding:9px 18px;font-weight:800;font-size:.78rem;box-shadow:0 10px 28px rgba(0,255,65,.5);display:none;cursor:pointer}
+@media(max-width:430px){.profile-badge span{display:none}.title h2{font-size:.92rem}.notif-toggle span{display:none}}
+</style>
+</head>
+<body>
+<div class="chat-container">
+  <div class="chat-header">
+    <a class="back-btn" href="index.html" aria-label="Back to home"><i class="fas fa-arrow-left"></i></a>
+    <div class="logo"><i class="fas fa-shield-haltered"></i></div>
+    <div class="title"><h2>Cyber Tools Community</h2><p><span class="online-dot"></span> Real-time group chat</p></div>
+    <div class="notif-toggle" id="chatNotifToggle" title="Chat notifications on/off">
+      <i class="fas fa-bell" id="chatNotifIcon"></i><span id="chatNotifLabel">NOTIFY ON</span><div class="switch"></div>
+    </div>
+    <div class="profile-badge">
+      <img id="profileBadgeImg" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="">
+      <span id="profileBadgeName">Profile</span><span id="vipIconContainer"></span>
+    </div>
+  </div>
+  <div id="profileWarning" class="warning-banner" style="display:none">⚠️ Profile not set! <a href="index.html" style="color:#00ff41;">Go home and set your profile first</a></div>
+  <div id="messages" class="messages-area"><div class="empty-note">Loading messages...</div></div>
+  <button class="new-msg-btn" id="newMsgBtn">↓ New messages</button>
+  <div class="input-area">
+    <input id="msgInput" placeholder="Type a message..." autocomplete="off">
+    <button id="sendBtn" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
+  </div>
+</div>
+<script src="notifications.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+            apiKey: "AIzaSyBe-BaRSbhOW8R4xrINojCxS2e_3w1Fshw",
+            authDomain: "cyber-toolbox-chat.firebaseapp.com",
+            projectId: "cyber-toolbox-chat",
+            storageBucket: "cyber-toolbox-chat.firebasestorage.app",
+            messagingSenderId: "715093305796",
+            appId: "1:715093305796:web:11a4e2b50e5505d7e5dc91"
+        };
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const messagesRef = collection(db, "groups", "cyberToolGroup", "messages");
+const q = query(messagesRef, orderBy("timestamp", "asc"));
+
+const CACHE_KEY = "chat_messages_cache";
+let cachedMessages = [];
+try { const raw = localStorage.getItem(CACHE_KEY); if (raw) cachedMessages = JSON.parse(raw); } catch(e) {}
+function updateCache(arr){ try{ const s=arr.slice(-200); localStorage.setItem(CACHE_KEY, JSON.stringify(s)); cachedMessages=s; }catch(e){} }
+
+let userName = localStorage.getItem('user_profile_name');
+let userPhoto = localStorage.getItem('user_profile_image') || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+let userId = localStorage.getItem('chatUserId');
+if (!userId) { userId = crypto.randomUUID ? crypto.randomUUID() : 'user_' + Date.now(); localStorage.setItem('chatUserId', userId); }
+localStorage.setItem('lastSeen_' + userId, Date.now().toString());
+const DEFAULT_PHOTO = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+if (userPhoto && userPhoto.length > 500000) { userPhoto = DEFAULT_PHOTO; localStorage.setItem('user_profile_image', DEFAULT_PHOTO); }
+const isVipUser = localStorage.getItem('vip_status') === 'active';
+
+const warningDiv = document.getElementById('profileWarning');
+const sendBtn = document.getElementById('sendBtn');
+const msgInput = document.getElementById('msgInput');
+const profileImg = document.getElementById('profileBadgeImg');
+const profileNameSpan = document.getElementById('profileBadgeName');
+const vipContainer = document.getElementById('vipIconContainer');
+const messagesDiv = document.getElementById('messages');
+const newMsgBtn = document.getElementById('newMsgBtn');
+
+function updateUI(){
+  if (!userName || userName.trim() === "") {
+    warningDiv.style.display = "block"; sendBtn.disabled = true; msgInput.disabled = true;
+    profileImg.src = DEFAULT_PHOTO; profileNameSpan.innerText = "No Profile";
+    if (vipContainer) vipContainer.innerHTML = "";
+  } else {
+    warningDiv.style.display = "none"; sendBtn.disabled = false; msgInput.disabled = false;
+    profileImg.src = userPhoto;
+    profileNameSpan.innerText = userName.length > 15 ? userName.slice(0,12)+".." : userName;
+    if (vipContainer) vipContainer.innerHTML = isVipUser ? '<i class="fas fa-crown vip-icon"></i>' : '';
+  }
+}
+updateUI();
+
+/* ---- Chat notification ON/OFF toggle (default ON) ---- */
+function chatNotifOn(){ return localStorage.getItem('ct_chat_notif') !== 'off'; }
+const toggleEl = document.getElementById('chatNotifToggle');
+function renderToggle(){
+  const on = chatNotifOn();
+  toggleEl.classList.toggle('off', !on);
+  document.getElementById('chatNotifIcon').className = on ? 'fas fa-bell' : 'fas fa-bell-slash';
+  document.getElementById('chatNotifLabel').textContent = on ? 'NOTIFY ON' : 'NOTIFY OFF';
+}
+toggleEl.addEventListener('click', () => {
+  localStorage.setItem('ct_chat_notif', chatNotifOn() ? 'off' : 'on');
+  renderToggle();
+  if (window.ctToastNotif) ctToastNotif(chatNotifOn() ? 'Chat notifications ON' : 'Chat notifications OFF',
+    chatNotifOn() ? 'You will be notified about new chat messages.' : 'New chat messages will not notify you.', 'announcement');
+});
+renderToggle();
+
+let autoScroll = true;
+messagesDiv.addEventListener('scroll', () => {
+  autoScroll = messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 60;
+  if (autoScroll) newMsgBtn.style.display = 'none';
+});
+function scrollToBottom(){ messagesDiv.scrollTop = messagesDiv.scrollHeight; }
+newMsgBtn.onclick = () => { autoScroll = true; newMsgBtn.style.display='none'; scrollToBottom(); };
+msgInput.addEventListener('focus', () => setTimeout(scrollToBottom, 300));
+
+function escapeHtml(str){ return String(str==null?'':str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function renderMessages(arr){
+  messagesDiv.innerHTML = "";
+  if (!arr.length) { messagesDiv.innerHTML = '<div class="empty-note">✨ No messages yet.<br>Be the first to chat!</div>'; return; }
+  arr.forEach(msg => {
+    const isOwn = msg.senderId === userId;
+    const time = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
+    const div = document.createElement('div');
+    div.className = 'message' + (isOwn ? ' own' : '');
+    div.innerHTML =
+      '<div class="message-avatar"><img src="' + escapeHtml(msg.senderPhoto || DEFAULT_PHOTO) + '" onerror="this.src=\'' + DEFAULT_PHOTO + '\'"></div>' +
+      '<div class="message-content"><div class="message-name">' + escapeHtml(msg.senderName) +
+      (msg.isVip ? ' <i class="fas fa-crown vip-icon"></i>' : '') +
+      '<span class="message-time">' + time + '</span></div>' +
+      '<div class="message-text">' + escapeHtml(msg.text) + '</div></div>';
+    messagesDiv.appendChild(div);
+  });
+  if (autoScroll) scrollToBottom();
+}
+if (cachedMessages.length) renderMessages(cachedMessages);
+
+/* ---- New-message notifications: only after first snapshot, never own,
+        never history flood, only when toggle is ON ---- */
+const pageOpenAt = Date.now();
+let firstSnapshot = true;
+function notifyChat(msg){
+  if (!chatNotifOn()) return;
+  const preview = String(msg.text || '').slice(0, 90);
+  const title = '💬 ' + (msg.senderName || 'Cyber Tools Chat');
+  /* Shared dedupe with the background checker in notifications.js */
+  try {
+    const last = JSON.parse(localStorage.getItem('ct_chat_last_notified') || 'null');
+    if (last && msg.id && last.id === msg.id) return;
+    localStorage.setItem('ct_chat_last_notified', JSON.stringify({id: msg.id || null, ts: msg.timestamp || Date.now()}));
+  } catch(e){}
+  const readingHere = !document.hidden && autoScroll;
+  if (window.ctNotifyLocal) {
+    /* Bell entry always; toast + phone notification only when the user is
+       not already looking at the bottom of the chat. */
+    if (readingHere) {
+      const list = JSON.parse(localStorage.getItem('ct_local_notifs') || '[]');
+      list.unshift({id:'chat-'+(msg.id||Date.now()), type:'announcement', title:title, message:preview,
+        icon:'fas fa-comments', createdAt:Date.now(), target:'all'});
+      localStorage.setItem('ct_local_notifs', JSON.stringify(list.slice(0,20)));
+    } else {
+      ctNotifyLocal('announcement', title, preview, true);
+    }
+  } else if (!readingHere && window.AndroidNotify && AndroidNotify.show) {
+    AndroidNotify.show(title, preview, 'announcement');
+  }
+  if (!autoScroll && !document.hidden) newMsgBtn.style.display = 'block';
+}
+
+onSnapshot(q, (snapshot) => {
+  const arr = [];
+  snapshot.forEach(doc => {
+    const d = doc.data();
+    arr.push({ id: doc.id, text: d.text, senderId: d.senderId, senderName: d.senderName,
+      senderPhoto: d.senderPhoto, timestamp: d.timestamp ? d.timestamp.toDate().getTime() : null,
+      isVip: d.isVip === true });
+  });
+  if (!firstSnapshot) {
+    snapshot.docChanges().forEach(change => {
+      if (change.type !== 'added') return;
+      const d = change.doc.data();
+      const ts = d.timestamp ? d.timestamp.toDate().getTime() : null;
+      if (d.senderId === userId) return;                 /* own message */
+      if (ts && ts < pageOpenAt - 5000) return;          /* history */
+      notifyChat({ id: change.doc.id, text: d.text, senderName: d.senderName, timestamp: ts });
+    });
+  }
+  firstSnapshot = false;
+  updateCache(arr);
+  renderMessages(arr);
+}, (error) => {
+  console.error("Snapshot error:", error);
+  messagesDiv.innerHTML = '<div class="empty-note" style="color:#ff7777">Database error. Please check your connection and reopen chat.</div>';
+});
+
+async function sendMessage(){
+  const currentName = localStorage.getItem('user_profile_name');
+  const currentPhoto = localStorage.getItem('user_profile_image') || DEFAULT_PHOTO;
+  if (!currentName || currentName.trim() === "") { alert("Please set your profile first!"); return; }
+  const text = msgInput.value.trim();
+  if (text === "") return;
+  sendBtn.disabled = true;
+  try {
+    await addDoc(messagesRef, {
+      text: text, senderId: userId, senderName: currentName,
+      senderPhoto: (currentPhoto.length > 500000) ? DEFAULT_PHOTO : currentPhoto,
+      timestamp: serverTimestamp(), isVip: isVipUser
+    });
+    msgInput.value = ""; autoScroll = true; msgInput.focus(); scrollToBottom();
+  } catch (error) {
+    console.error("Send failed:", error);
+    alert("Failed to send: " + error.message);
+  } finally { sendBtn.disabled = false; }
+}
+sendBtn.onclick = sendMessage;
+msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+</script>
+</body>
+</html>

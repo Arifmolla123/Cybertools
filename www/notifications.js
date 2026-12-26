@@ -10,7 +10,7 @@
     "https://admin-panel-1946a-default-rtdb.firebaseio.com/";
   var ICONS = {
     tool: "fas fa-toolbox", vip: "fas fa-crown", announcement: "fas fa-bullhorn",
-    update: "fas fa-cloud-arrow-down", offer: "fas fa-gift"
+    update: "fas fa-cloud-arrow-down", offer: "fas fa-gift", chat: "fas fa-comments"
   };
   var DAY_MS = 86400000; /* 1 day: Firebase copy auto-clears after this */
   var remote = [], panelOpen = false, cleanupTried = {};
@@ -107,6 +107,12 @@
     ".ctnp-head button{background:rgba(0,255,65,.08);border:1px solid rgba(0,255,65,.4);color:#b6ffcb;border-radius:20px;" +
     "padding:7px 13px;font-size:.72rem;font-weight:700;cursor:pointer}" +
     ".ctnp-list{overflow-y:auto;padding:14px;flex:1}" +
+    ".ctnp-chatrow{display:flex;align-items:center;gap:11px;padding:13px 18px;border-bottom:1px solid rgba(0,255,65,.18);cursor:pointer}" +
+    ".ctnp-chatrow i{color:#00ff41;font-size:1.05rem}.ctnp-chatrow.off i{color:#777}" +
+    ".ctnp-chatrow b{flex:1;font-size:.85rem}.ctnp-chatrow small{display:block;color:#999;font-size:.68rem;font-weight:400;margin-top:2px}" +
+    ".ctnp-switch{width:42px;height:23px;border-radius:20px;background:#00ff41;position:relative;transition:.25s;flex:none;box-shadow:0 0 12px rgba(0,255,65,.5)}" +
+    ".ctnp-switch::after{content:'';position:absolute;top:3px;left:22px;width:17px;height:17px;border-radius:50%;background:#000;transition:.25s}" +
+    ".ctnp-chatrow.off .ctnp-switch{background:#333;box-shadow:none}.ctnp-chatrow.off .ctnp-switch::after{left:3px;background:#999}" +
     ".ctnp-item{display:flex;gap:12px;padding:14px;margin-bottom:11px;border-radius:16px;position:relative;overflow:hidden;" +
     "background:rgba(255,255,255,.045);border:1px solid rgba(0,255,65,.28);animation:ctSlideIn .45s ease both}" +
     "@keyframes ctSlideIn{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}" +
@@ -144,6 +150,9 @@
     '<div class="ctnp-head"><h3><i class="fas fa-bell"></i> NOTIFICATIONS</h3>' +
     '<span><button id="ctMarkRead">Mark all read</button> ' +
     '<button id="ctNotifClose"><i class="fas fa-xmark"></i></button></span></div>' +
+    '<div class="ctnp-chatrow" id="ctChatNotifRow"><i class="fas fa-comments"></i>' +
+    '<b>Chat notifications<small id="ctChatNotifState">On - new chat messages will notify you</small></b>' +
+    '<span class="ctnp-switch"></span></div>' +
     '<div class="ctnp-list" id="ctNotifList"></div>';
   var toastEl = document.createElement("div"); toastEl.id = "ctNotifToast";
   document.body.appendChild(overlay);
@@ -279,10 +288,79 @@
       })
       .catch(function () { /* offline: badge keeps last known state */ });
   }
+
+  /* ---------- chat notification toggle + background chat check ----------
+     Chat lives in a different Firebase project (Firestore). While the user
+     is on other app pages, poll its latest messages lightly (60s) and
+     notify only if the toggle is ON. The chat page itself handles live
+     messages; a shared ct_chat_last_notified marker prevents doubles. */
+  function chatNotifOn() {
+    try { return localStorage.getItem("ct_chat_notif") !== "off"; } catch (e) { return true; }
+  }
+  window.ctChatNotifOn = chatNotifOn;
+  function renderChatRow() {
+    var row = document.getElementById("ctChatNotifRow");
+    if (!row) return;
+    var on = chatNotifOn();
+    row.classList.toggle("off", !on);
+    document.getElementById("ctChatNotifState").textContent = on
+      ? "On - new chat messages will notify you"
+      : "Off - chat messages will stay silent";
+  }
+  var chatRow = document.getElementById("ctChatNotifRow");
+  if (chatRow) chatRow.onclick = function () {
+    try { localStorage.setItem("ct_chat_notif", chatNotifOn() ? "off" : "on"); } catch (e) {}
+    renderChatRow();
+  };
+  renderChatRow();
+
+  var CHAT_REST = "https://firestore.googleapis.com/v1/projects/cyber-toolbox-chat" +
+    "/databases/(default)/documents/groups/cyberToolGroup/messages" +
+    "?orderBy=timestamp%20desc&pageSize=5";
+  function fieldVal(f) {
+    if (!f) return null;
+    return f.stringValue != null ? f.stringValue
+      : f.timestampValue != null ? new Date(f.timestampValue).getTime()
+      : f.booleanValue != null ? f.booleanValue : null;
+  }
+  function checkChat() {
+    if (!chatNotifOn()) return;
+    if (/chat\.html$/.test(location.pathname)) return; /* chat page is live */
+    fetch(CHAT_REST).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (val) {
+        if (!val || !val.documents || !val.documents.length) return;
+        var msgs = val.documents.map(function (d) {
+          var f = d.fields || {};
+          return {
+            id: String(d.name || "").split("/").pop(),
+            text: fieldVal(f.text), senderId: fieldVal(f.senderId),
+            senderName: fieldVal(f.senderName), ts: fieldVal(f.timestamp) || 0
+          };
+        }).sort(function (a, b) { return a.ts - b.ts; });
+        var last = lsGet("ct_chat_last_notified", null);
+        var newest = msgs[msgs.length - 1];
+        if (!last) { /* first run: baseline only, never flood history */
+          lsSet("ct_chat_last_notified", { id: newest.id, ts: newest.ts });
+          return;
+        }
+        var myId = null;
+        try { myId = localStorage.getItem("chatUserId"); } catch (e) {}
+        msgs.forEach(function (m) {
+          if (m.ts <= (last.ts || 0) || m.id === last.id) return;
+          if (myId && m.senderId === myId) return;
+          window.ctNotifyLocal("chat", "💬 " + (m.senderName || "Cyber Tools Chat"),
+            String(m.text || "").slice(0, 90), true);
+        });
+        if (newest.ts > (last.ts || 0)) {
+          lsSet("ct_chat_last_notified", { id: newest.id, ts: newest.ts });
+        }
+      }).catch(function () { /* offline / rules: stay silent */ });
+  }
   fetchRemote();
-  setInterval(fetchRemote, 60000);
+  checkChat();
+  setInterval(function () { fetchRemote(); checkChat(); }, 60000);
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) fetchRemote();
+    if (!document.hidden) { fetchRemote(); checkChat(); }
   });
 
   /* ---------- VIP expiry reminder, once per day ---------- */
