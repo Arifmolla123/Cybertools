@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Most Used Tools</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        :root { 
+            --accent: #00ff41; 
+            --vip-gold: #ffd700; 
+            --bg-gradient: linear-gradient(135deg, #050505 0%, #0c0c0c 100%);
+            --card: #141414;        
+            --card-hover: #1c1c1c;  
+            --text-primary: #ffffff; 
+            --text-muted: #aaaaaa;   
+            --border: #222222;       
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            background: var(--bg-gradient) !important; 
+            color: var(--text-primary) !important; 
+            overflow-x: hidden; 
+            padding-bottom: 85px; 
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 15px 20px; 
+            align-items: center; 
+            position: sticky; 
+            top: 0; 
+            background: #000000; 
+            border-bottom: 1px solid var(--border);
+            z-index: 100; 
+        }
+        header a { color: #fff; text-decoration: none; font-size: 1.2rem; }
+        header h1 { font-size: 1.1rem; font-weight: 600; color: var(--accent); letter-spacing: 1px; }
+
+        /* Main Container */
+        .container { padding: 20px; max-width: 480px; margin: 0 auto; width: 100%; }
+
+        /* Top Hero Badge */
+        .hero-status {
+            background: rgba(0, 255, 65, 0.02);
+            border: 1px dashed rgba(0, 255, 65, 0.2);
+            padding: 15px;
+            border-radius: 14px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .hero-status i { color: var(--accent); font-size: 1.5rem; margin-bottom: 5px; }
+        .hero-status h2 { font-size: 1rem; font-weight: 600; }
+        .hero-status p { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+        .section-title {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* List Layout */
+        .trending-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .trending-card {
+            display: flex;
+            align-items: center;
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 14px;
+            text-decoration: none;
+            color: #fff;
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .trending-card:hover, .trending-card:active {
+            background: var(--card-hover);
+            border-color: var(--accent);
+            transform: translateX(3px);
+            box-shadow: 0 5px 15px rgba(0, 255, 65, 0.05);
+        }
+
+        .trending-card.vip-card:hover, .trending-card.vip-card:active {
+            border-color: var(--vip-gold);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.08);
+        }
+
+        .icon-box {
+            background: #050505;
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.2rem;
+            border: 1px solid #1a1a1a;
+            margin-right: 15px;
+        }
+
+        .trending-card.vip-card .icon-box {
+            color: var(--vip-gold);
+            border-color: rgba(255, 215, 0, 0.2);
+        }
+
+        .tool-info { flex: 1; }
+        .tool-info h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+        .tool-info p { font-size: 0.72rem; color: var(--text-muted); line-height: 1.3; }
+
+        .vip-badge {
+            background: var(--vip-gold);
+            color: #000;
+            font-size: 0.6rem;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .arrow-right { color: #333; font-size: 0.9rem; transition: 0.2s; }
+        .trending-card:hover .arrow-right { color: var(--accent); }
+        .trending-card.vip-card:hover .arrow-right { color: var(--vip-gold); }
+
+        /* Bottom Navigation */
+        .bottom-nav { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0;
+            width: 100%; 
+            background: #000000; 
+            display: flex; 
+            justify-content: space-around; 
+            padding: 12px 0 15px; 
+            border-top: 1px solid var(--border); 
+            z-index: 1000; 
+        }
+        .nav-btn { text-align: center; color: #777777; text-decoration: none; flex: 1; }
+        .nav-btn.active { color: var(--accent); font-weight: 500; }
+        .nav-btn i { display: block; font-size: 1.25rem; margin-bottom: 4px; }
+        .nav-btn span { font-size: 0.7rem; letter-spacing: 0.3px; }
+
+        /* 🔴 কাস্টম অ্যাক্সেস ডিনাইড পপ-আপ বক্স CSS */
+        .popup-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; opacity: 0; pointer-events: none; transition: 0.3s ease-in-out;
+        }
+        .popup-overlay.show { opacity: 1; pointer-events: auto; }
+        
+        .popup-box {
+            background: #111; border: 2px solid #ff3333; width: 85%; max-width: 340px;
+            padding: 30px 20px; border-radius: 20px; text-align: center;
+            box-shadow: 0 0 25px rgba(255, 51, 51, 0.25);
+            transform: scale(0.7); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .popup-overlay.show .popup-box { transform: scale(1); }
+
+        .popup-icon { font-size: 3rem; color: #ff3333; margin-bottom: 15px; animation: pulse 1.5s infinite; }
+        .popup-box h2 { font-size: 1.25rem; color: #ff3333; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+        .popup-box p { font-size: 0.85rem; color: #ccc; line-height: 1.5; margin-bottom: 22px; }
+        
+        .popup-btn {
+            background: #ff3333; color: #fff; border: none; padding: 12px 30px;
+            font-size: 0.9rem; font-weight: 600; border-radius: 10px; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); transition: 0.2s;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    
+.empty-msg{color:#888;text-align:center;padding:30px 10px;font-size:.85rem}
+
+/* ===== Advanced home-style cards ===== */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes scanLine{0%{left:-100%}100%{left:200%}}
+@keyframes goldShimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes iconPulse{0%,100%{box-shadow:0 0 0 rgba(0,255,65,0)}50%{box-shadow:0 0 16px rgba(0,255,65,.45)}}
+@keyframes goldPulse{0%,100%{box-shadow:0 0 12px rgba(255,215,0,.18)}50%{box-shadow:0 0 28px rgba(255,215,0,.45)}}
+@keyframes firePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.hero-status{animation:fadeInUp .6s ease-out both;border-color:rgba(0,255,65,.35);box-shadow:0 0 18px rgba(0,255,65,.12)}
+.hero-status i{animation:firePulse 1.6s ease-in-out infinite;text-shadow:0 0 14px rgba(0,255,65,.8)}
+.section-title{animation:fadeInUp .5s ease-out both;text-shadow:0 0 10px rgba(0,255,65,.5)}
+.trending-card{position:relative;overflow:hidden;border-color:rgba(0,255,65,.35);box-shadow:0 0 15px rgba(0,255,65,.15);animation:fadeInUp .6s ease-out both;-webkit-tap-highlight-color:transparent}
+.trending-card::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.10),transparent);transform:skewX(-25deg);animation:scanLine 3.5s infinite;pointer-events:none}
+.trending-card:hover{border-color:#00ff41;box-shadow:0 0 30px rgba(0,255,65,.4);transform:translateY(-3px)}
+.trending-card:hover::before{animation-duration:.8s}
+.trending-card:active{transform:scale(.97);border-color:#00ff41;box-shadow:0 0 26px rgba(0,255,65,.45)}
+.trending-card .icon-box{animation:iconPulse 2.6s ease-in-out infinite;border-color:rgba(0,255,65,.35);flex-shrink:0}
+.trending-card.vip-card{border-color:rgba(255,215,0,.55);background:linear-gradient(135deg,#171204,#141414 60%);animation:fadeInUp .6s ease-out both,goldPulse 2.8s ease-in-out infinite}
+.trending-card.vip-card::before{background:linear-gradient(90deg,transparent,rgba(255,215,0,.16),transparent);animation-duration:2.6s}
+.trending-card.vip-card:hover,.trending-card.vip-card:active{border-color:#ffd700;box-shadow:0 0 34px rgba(255,215,0,.5)}
+.trending-card.vip-card .icon-box{color:#ffd700;border-color:rgba(255,215,0,.55);animation:none;box-shadow:0 0 16px rgba(255,215,0,.35)}
+.vip-badge{background:linear-gradient(110deg,#b8860b,#ffd700,#fff3b0,#ffd700,#b8860b);background-size:200% 100%;animation:goldShimmer 2.2s linear infinite;border-radius:20px;padding:2px 8px;letter-spacing:.5px;box-shadow:0 0 10px rgba(255,215,0,.5)}
+.lock-icon{color:#ffd700;font-size:1rem;text-shadow:0 0 10px rgba(255,215,0,.7);flex-shrink:0}
+.nav-btn.active{text-shadow:0 0 12px rgba(0,255,65,.8)}
+.nav-btn:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.trending-card,.hero-status,.section-title{animation:none}}
+
+</style>
+</head>
+<body>
+<header>
+<a href="index.html"><i class="fas fa-arrow-left"></i></a>
+<h1>POPULAR DASHBOARD</h1>
+<div style="width:20px"></div>
+</header>
+<div class="container">
+<div class="hero-status"><i class="fas fa-fire"></i><h2>Most Popular Tools</h2><p>Explore the most highly requested and active tools in our platform.</p></div>
+<div id="popularSections"></div>
+</div>
+<nav class="bottom-nav">
+<a href="index.html" class="nav-btn"><i class="fas fa-home"></i><span>Home</span></a>
+<a href="vip-tools.html" class="nav-btn"><i class="fas fa-crown"></i><span>VIP Tools</span></a>
+<a href="popular.html" class="nav-btn active"><i class="fas fa-fire"></i><span>Popular</span></a>
+</nav>
+<script src="tools.js"></script>
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDS2PkxK-i6I8ayI-l_f5XctS8YG1mbbI0",
+  authDomain: "admin-panel-1946a.firebaseapp.com",
+  databaseURL: "https://admin-panel-1946a-default-rtdb.firebaseio.com/",
+  projectId: "admin-panel-1946a",
+  storageBucket: "admin-panel-1946a.firebasestorage.app",
+  messagingSenderId: "78923664766",
+  appId: "1:78923664766:web:e599e323cca341ab14772f"
+};
+const TOOL_BASE = "https://arifmolla123.github.io/Cybertools/";
+window.__CT_LOCAL_TOOLS = ["tools/age.html","tools/appname.html","tools/bmi.html","tools/cyber-news.html","tools/day-finder.html","tools/device-info.html","tools/fantasi/1.html","tools/linuxcmd.html","tools/news- generetor.html","tools/qr-tool.html","tools/shortcut-hub.html","tools/style-name.html","tools/url-shortner.html","tools/yt thumblain.html"];
+function resolveUrl(u){u=String(u||"").trim();if(!u||/^(https?:|javascript:|#|mailto:|tel:)/i.test(u))return u;var path=u.replace(/^\/+/, "");if(["index.html","admin.html","popular.html","vip-tools.html"].indexOf(path)!==-1)return path;if(window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path))!==-1)return encodeURI(path);return TOOL_BASE+encodeURI(path);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function safeIcon(i){var v=String(i||"").trim();return /^[a-z0-9\- ]+$/i.test(v)&&v?v:"fas fa-toolbox";}
+var builtin=(window.TOOLS&&window.TOOLS.length)?window.TOOLS:[];
+function mergeTools(remote){var out=[],seen={};builtin.forEach(function(b,i){var r=null;(remote||[]).forEach(function(t){if(t&&t.url===b.url)r=t;});var t=r||b,o={};for(var p in t)o[p]=t[p];if(o.order==null)o.order=i+1;out.push(o);seen[b.url]=true;});(remote||[]).forEach(function(t){if(t&&t.title&&t.url&&!seen[t.url])out.push(t);});return out;}
+function card(t,i){var vip=t.vip===true;var locked=vip&&localStorage.getItem("vip_status")!=="active";var delay=Math.min((i||0)*0.09,0.9).toFixed(2);return '<div class="trending-card'+(vip?' vip-card':'')+'" style="animation-delay:'+delay+'s'+(vip?','+delay+'s':'')+'" data-url="'+esc(t.url)+'" data-vip="'+(vip?'1':'')+'"><div class="icon-box"><i class="'+safeIcon(t.icon)+'"></i></div><div class="tool-info"><h3>'+esc(t.title)+(vip?' <span class="vip-badge"><i class="fas fa-crown"></i> VIP</span>':'')+'</h3><p>'+esc(t.desc)+'</p></div>'+(locked?'<i class="fas fa-lock lock-icon"></i>':'<i class="fas fa-chevron-right arrow-right"></i>')+'</div>';}
+var lastRemote=[];
+function render(remote){lastRemote=remote||[];
+ var list=mergeTools(remote).filter(function(t){return t&&t.active!==false&&t.popular===true&&t.title&&t.url;}).sort(function(a,b){return (Number(a.order)||999)-(Number(b.order)||999);});
+ var free=list.filter(function(t){return t.vip!==true;}), vip=list.filter(function(t){return t.vip===true;});
+ var h="";
+ if(free.length)h+='<div class="section-title"><i class="fas fa-bolt"></i> Free Access Kit</div><div class="trending-list">'+free.map(card).join("")+'</div>';
+ if(vip.length)h+='<div class="section-title" style="color:var(--vip-gold)"><i class="fas fa-crown"></i> Premium VIP Kit</div><div class="trending-list">'+vip.map(card).join("")+'</div>';
+ if(!list.length)h='<div class="empty-msg">No popular tools yet.</div>';
+ document.getElementById("popularSections").innerHTML=h;
+}
+var cached=null;try{cached=JSON.parse(localStorage.getItem("ct_tools_cache")||"null");}catch(e){}
+render(cached&&cached.length?cached:[]);
+document.addEventListener("click",function(e){
+ var c=e.target.closest?e.target.closest(".trending-card"):null;
+ if(c){if(c.dataset.vip==="1"&&localStorage.getItem("vip_status")!=="active"){window.checkVipAccess();return;}window.location.href=resolveUrl(c.dataset.url);return;}
+ var a=e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var href=a.getAttribute("href")||"";
+ if(/^(https?:|javascript:|#|mailto:|tel:)/i.test(href)||a.target==="_blank")return;
+ e.preventDefault();window.location.href=resolveUrl(href);
+});
+window.checkVipAccess=function(){
+ if(localStorage.getItem("vip_status")==="active")return;
+ var old=document.getElementById("vipModal");if(old)old.remove();
+ var modal=document.createElement("div");modal.id="vipModal";
+ modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;justify-content:center;align-items:center;padding:20px;";
+ modal.innerHTML='<div style="background:#111;border:1px solid gold;padding:25px 20px;border-radius:20px;width:100%;max-width:360px;text-align:center;">'+
+ '<i class="fas fa-crown" style="color:gold;font-size:3rem;margin-bottom:15px;"></i>'+
+ '<h3 style="color:gold;font-size:1.2rem;margin-bottom:10px;">VIP ACCESS LOCKED</h3>'+
+ '<p style="color:#ccc;font-size:0.85rem;line-height:1.5;margin-bottom:20px;">টাকা দেওয়ার সময় যে নাম/নম্বর দিয়েছেন সেটি দিয়ে VIP Key অ্যাক্টিভেট করুন।</p>'+
+ '<a href="https://wa.me/917865875762?text=Hello%20Arif,%20I%20want%20to%20buy%20VIP%20Key" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#25D366;color:#fff;padding:12px;border-radius:10px;font-weight:bold;font-size:0.95rem;text-decoration:none;margin-bottom:15px;" target="_blank"><i class="fab fa-whatsapp"></i> Buy VIP Key</a>'+
+ '<input type="text" id="modalName" placeholder="রেজিস্টার্ড নাম / ফোন..." style="width:100%;background:#000;border:1px solid #333;padding:10px;border-radius:8px;color:#fff;font-size:0.85rem;outline:none;margin-bottom:10px;">'+
+ '<input type="text" id="modalKey" placeholder="VIP Key..." style="width:100%;background:#000;border:1px solid #333;padding:10px;border-radius:8px;color:#fff;font-size:0.85rem;outline:none;margin-bottom:10px;">'+
+ '<button onclick="submitModalKey()" style="width:100%;background:gold;color:#000;border:none;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer;">Activate VIP</button>'+
+ '<button onclick="document.getElementById(\'vipModal\').remove()" style="background:transparent;border:none;color:#888;margin-top:15px;font-size:0.8rem;cursor:pointer;">Close</button></div>';
+ document.body.appendChild(modal);
+};
+window.submitModalKey=function(){
+ var nameInput=document.getElementById("modalName").value.trim();
+ var keyInput=document.getElementById("modalKey").value.trim();
+ if(!nameInput||!keyInput){alert("দয়া করে নাম এবং Key দুটি পূরণ করুন!");return;}
+ var validKey=btoa(nameInput.toLowerCase()+"ARIF_KING_786").substring(0,10).toUpperCase();
+ if(keyInput.toUpperCase()===validKey){localStorage.setItem("vip_status","active");localStorage.setItem("vip_user",nameInput);alert("Access Granted!");document.getElementById("vipModal").remove();render(lastRemote);}
+ else alert("Invalid Key!");
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script>
+(function(){if(typeof firebase==="undefined")return;var db;try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();}catch(e){return;}
+db.ref("tools").on("value",function(snap){var val=snap.val()||{};var remote=Object.keys(val).map(function(k){var o={key:k};for(var p in val[k])o[p]=val[k][p];return o;}).filter(function(t){return t&&t.title&&t.url;});
+try{if(remote.length)localStorage.setItem("ct_tools_cache",JSON.stringify(remote));else localStorage.removeItem("ct_tools_cache");}catch(e){}
+render(remote);},function(){});})();
+</script>
+</body>
+</html>
