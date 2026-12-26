@@ -89,6 +89,15 @@
     <label>CARD / INTERNATIONAL PAYMENT LINK</label><input type="text" id="sIntl" placeholder="https://...">
     <button class="pbtn" id="saveSettingsBtn">Save Settings</button>
     <p class="pstatus" id="settingsStatus"></p>
+    <h2 style="margin-top:26px">APP UPDATE</h2>
+    <p class="pnote">Owner only. After a new APK is built, write its version and version code here (the same code you put in app-version.js before uploading). Old apps will then show a beautiful update popup. With Force Update ON, the popup cannot be closed and the old app will not work until the user updates. The APK link below always downloads the newest GitHub Release APK automatically &mdash; you do not need to upload the APK to Releases yourself, GitHub Actions creates the Release on every build.</p>
+    <label>LATEST VERSION (e.g. 1.0.1)</label><input type="text" id="auVersion" placeholder="1.0.1">
+    <label>VERSION CODE (number, e.g. 101)</label><input type="number" id="auCode" placeholder="101">
+    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:.85rem"><input type="checkbox" id="auForce"> Force Update (old app stops working until updated)</label>
+    <label>UPDATE MESSAGE</label><input type="text" id="auMessage" placeholder="New tools and improvements are ready. Please update.">
+    <label>APK DOWNLOAD LINK</label><input type="text" id="auApkUrl" value="https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk">
+    <button class="pbtn" id="saveAppUpdateBtn">Save App Update</button>
+    <p class="pstatus" id="appUpdateStatus"></p>
     </div>
 
     <div id="vipKeysBox" class="hidden">
@@ -591,6 +600,10 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       $("sM3Inr").value=(p.m3||d.m3).inr;$("sM3Usd").value=(p.m3||d.m3).usd;
       $("sY1Inr").value=(p.y1||d.y1).inr;$("sY1Usd").value=(p.y1||d.y1).usd;
       $("sUpi").value=pay.upiId||"";$("sPaypal").value=pay.paypalLink||"";$("sIntl").value=pay.intlLink||"";
+      var au=s.appUpdate||{};
+      $("auVersion").value=au.latestVersion||"";$("auCode").value=au.latestCode||"";
+      $("auForce").checked=au.force===true;$("auMessage").value=au.message||"";
+      $("auApkUrl").value=au.apkUrl||"https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk";
     }).catch(function(){}); }
   $("saveSettingsBtn").onclick=function(){ if(!db||!isOwner()){toast("Owner only.");return;}
     var data={vipPlans:{
@@ -598,8 +611,17 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       m3:{name:"3 Months",months:3,inr:Number($("sM3Inr").value)||399,usd:Number($("sM3Usd").value)||5},
       y1:{name:"1 Year",months:12,inr:Number($("sY1Inr").value)||999,usd:Number($("sY1Usd").value)||12}},
      payment:{upiId:$("sUpi").value.trim(),paypalLink:$("sPaypal").value.trim(),intlLink:$("sIntl").value.trim()}};
-    db.ref("settings").set(data).then(function(){$("settingsStatus").textContent="Settings saved.";toast("Settings saved");})
+    db.ref("settings").update(data).then(function(){$("settingsStatus").textContent="Settings saved.";toast("Settings saved");})
       .catch(function(){$("settingsStatus").textContent="Save failed. Check rules/internet.";}); };
+  $("saveAppUpdateBtn").onclick=function(){ if(!db||!isOwner()){toast("Owner only.");return;}
+    var code=Number($("auCode").value)||0;
+    if(!code){$("appUpdateStatus").textContent="Write the version code first (e.g. 101).";return;}
+    var apk=$("auApkUrl").value.trim()||"https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk";
+    db.ref("settings/appUpdate").set({
+      latestVersion:$("auVersion").value.trim(), latestCode:code,
+      force:$("auForce").checked, message:$("auMessage").value.trim(), apkUrl:apk
+    }).then(function(){$("appUpdateStatus").textContent="App update saved. Old apps will show the update popup.";toast("App update saved");})
+      .catch(function(){$("appUpdateStatus").textContent="Save failed. Check rules/internet.";}); };
 
   function randomKey() {
     var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", out = "CYBER";
