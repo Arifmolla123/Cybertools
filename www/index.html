@@ -266,6 +266,8 @@
 <header>
   <i class="fas fa-bars icon-btn" id="menu-btn"></i>
   <h1 class="logo" id="logo">CYBER TOOLS</h1>
+  <div style="display: flex; align-items: center;">
+    <span id="ctBellWrap" title="Notifications"><i class="fas fa-bell"></i><span id="ctBellBadge">0</span></span>
   <div style="position: relative;">
     <i class="fas fa-ellipsis-v icon-btn" id="dots-btn"></i>
     <div class="dots-menu" id="dots-content">
@@ -277,6 +279,7 @@
         <span id="unreadBadge" style="background: #ff4444; color: white; border-radius: 20px; padding: 2px 8px; font-size: 0.65rem; margin-left: 8px; display: none;">0</span>
       </a>
     </div>
+  </div>
   </div>
 </header>
 
@@ -655,6 +658,7 @@ window.__ctSafeIcon = function (i) {
   }, function () { /* unreachable: cached/hardcoded tools stay */ });
 })();
 </script>
+<script src="notifications.js"></script>
 <script src="vip-key.js"></script>
 </body>
 </html>

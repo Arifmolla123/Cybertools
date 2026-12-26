@@ -312,6 +312,6 @@ db.ref("tools").on("value",function(snap){var val=snap.val()||{};var remote=Obje
 try{if(remote.length)localStorage.setItem("ct_tools_cache",JSON.stringify(remote));else localStorage.removeItem("ct_tools_cache");}catch(e){}
 render(remote);},function(){});})();
 </script>
-<script src="vip-key.js"></script>
+<script src="notifications.js"></script><script src="vip-key.js"></script>
 </body>
 </html>

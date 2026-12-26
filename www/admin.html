@@ -117,6 +117,18 @@
     <h2 style="margin-top:20px">ALL VIP USERS</h2>
     <div id="vuList"></div>
     </div>
+    <div id="notifBox" class="hidden">
+    <h2 style="margin-top:26px">SEND NOTIFICATION</h2>
+    <p class="pnote">Owner only. Send a notification to every app user (or only VIP users). It appears in the app bell and on the phone notification bar. New tools added by you or the team send a notification automatically.</p>
+    <label>TITLE</label><input type="text" id="nTitle" placeholder="e.g. New offer for you">
+    <label>MESSAGE</label><input type="text" id="nMessage" placeholder="Write the notification message">
+    <label>TYPE</label><select id="nType"><option value="announcement">Announcement</option><option value="tool">New Tool</option><option value="vip">VIP</option><option value="offer">Offer</option><option value="update">App Update</option></select>
+    <label>SEND TO</label><select id="nTarget"><option value="all">All users</option><option value="vip">VIP users only</option></select>
+    <button class="pbtn" id="nSendBtn">Send Notification</button>
+    <p class="pstatus" id="nStatus"></p>
+    <h2 style="margin-top:20px">RECENT NOTIFICATIONS</h2>
+    <div id="nList"></div>
+    </div>
     <h2 style="margin-top:26px" id="allToolsTitle">ALL TOOLS</h2>
     <p class="pnote" id="allToolsNote">Built-in tools (already inside the app) and tools saved online both show here. For a built-in tool, Edit / Hide / Make VIP / Make Normal saves your change online and it applies in the app at once. Delete on a built-in tool only hides it from the app &mdash; the tool file stays inside the APK, and you can show it again with the Show button.</p>
     <div id="panelList"></div>
@@ -355,8 +367,13 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     }
     data.ownerUid = existing && existing.ownerUid ? existing.ownerUid : auth.currentUser.uid;
     data.ownerEmail = existing && existing.ownerEmail ? existing.ownerEmail : auth.currentUser.email;
+    var isNewTool = !(existing && existing.key);
     (existing && existing.key ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(data)
-      .then(function () { toast(existing ? "Tool updated" : "Tool added"); clearForm(); })
+      .then(function () {
+        toast(existing ? "Tool updated" : "Tool added");
+        if (isNewTool && data.active) notifyNewTool(data.title);
+        clearForm();
+      })
       .catch(function () { toast("Save failed. Check login and rules."); });
   };
   $("seedBtn").onclick = function () {
@@ -433,6 +450,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (file.size > 900 * 1024) { ghStatus("File is too large (over 900 KB). Make it smaller, then upload."); return; }
     if (!token) { ghStatus("Add your GitHub token in the GITHUB TOKEN section above first."); return; }
     var filename = ghSanitize(file.name);
+    var ghWasExisting = true;
     var clashRemote = remoteByUrl("tools/" + filename);
     var clashBuiltin = builtinTools().filter(function (t) { return t.url === "tools/" + filename; })[0];
     if (!isOwner() && (clashBuiltin || (clashRemote && !canManage(clashRemote)))) {
@@ -467,12 +485,14 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
         popular: $("gPopular").checked
       };
       var existing = remoteTools.filter(function (t) { return t.url === entry.url; })[0];
+      ghWasExisting = !!existing;
       entry.ownerUid = existing && existing.ownerUid ? existing.ownerUid : auth.currentUser.uid;
       entry.ownerEmail = existing && existing.ownerEmail ? existing.ownerEmail : auth.currentUser.email;
       return (existing ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(entry);
     }).then(function () {
       ghStatus("Done. File is on GitHub and the tool is now in the app. It opens from the website until the next APK bundles it inside.");
       toast("Tool uploaded to GitHub");
+      if (!ghWasExisting) notifyNewTool(title);
       $("gTitle").value = ""; $("gDesc").value = ""; $("gIcon").value = "";
       $("gCategory").value = ""; $("gFile").value = ""; $("gVipType").value = "normal";
     }).catch(function (e) {
@@ -495,6 +515,74 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     });
   };
 
+
+    /* ===== Notifications ===== */
+  var NOTIF_ICONS = { tool: "fas fa-toolbox", vip: "fas fa-crown", announcement: "fas fa-bullhorn", update: "fas fa-cloud-arrow-down", offer: "fas fa-gift" };
+  function pushNotification(type, title, message, target) {
+    if (!db || !auth || !auth.currentUser) return Promise.reject(new Error("not logged in"));
+    return db.ref("notifications").push().set({
+      type: type, title: title, message: message,
+      icon: NOTIF_ICONS[type] || "fas fa-bell",
+      createdAt: Date.now(), createdBy: auth.currentUser.uid,
+      target: target || "all"
+    });
+  }
+  function notifyNewTool(title) {
+    pushNotification("tool", "New Tool Added: " + title,
+      "A new tool is now available in Cyber Tools. Open the app and try it.", "all")
+      .catch(function () { /* tool still saved even if notification fails */ });
+  }
+  /* Notifications auto-clear from Firebase after 1 day (users keep their
+     localStorage copy). Admin panel load cleans any expired ones left. */
+  function cleanupExpiredNotifications(val) {
+    var cutoff = Date.now() - 86400000;
+    Object.keys(val || {}).forEach(function (k) {
+      if (val[k] && val[k].createdAt && val[k].createdAt < cutoff) {
+        db.ref("notifications/" + k).remove().catch(function () {});
+      }
+    });
+  }
+  function loadNotifications() {
+    if (!db || !isOwner()) return;
+    db.ref("notifications").once("value").then(function (snap) {
+      var val = snap.val() || {};
+      cleanupExpiredNotifications(val);
+      var cutoff = Date.now() - 86400000;
+      var list = Object.keys(val).map(function (k) {
+        var o = { key: k }; for (var p in val[k]) o[p] = val[k][p]; return o;
+      }).filter(function (n) { return !(n.createdAt && n.createdAt < cutoff); })
+        .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 20);
+      $("nList").innerHTML = list.length ? list.map(function (n) {
+        return '<div class="pitem"><span class="tool-icon" style="margin:0"><i class="' + safeIcon(n.icon) + '"></i></span>' +
+          '<span class="meta"><h4>' + esc(n.title) + '</h4><small>' + esc(n.message) + "<br>" +
+          esc(n.type || "") + " \u00b7 " + esc(n.target || "all") + " \u00b7 " +
+          esc(new Date(n.createdAt || 0).toLocaleString()) + '</small></span>' +
+          '<span class="actions"><button data-ndel="' + esc(n.key) + '"><i class="fas fa-trash"></i> Delete</button></span></div>';
+      }).join("") : '<p style="color:#888;padding:14px 0;font-size:.85rem">No notifications sent yet.</p>';
+    }).catch(function () {});
+  }
+  $("nList").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-ndel]");
+    if (!btn || !db || !isOwner()) return;
+    if (!confirm("Delete this notification for all users?")) return;
+    db.ref("notifications/" + btn.dataset.ndel).remove()
+      .then(function () { toast("Notification deleted"); loadNotifications(); })
+      .catch(function () { toast("Delete failed."); });
+  });
+  $("nSendBtn").onclick = function () {
+    if (!db || !isOwner()) { toast("Owner only."); return; }
+    var title = $("nTitle").value.trim(), message = $("nMessage").value.trim();
+    if (!title || !message) { $("nStatus").textContent = "Write a title and a message first."; return; }
+    $("nSendBtn").disabled = true;
+    pushNotification($("nType").value, title, message, $("nTarget").value)
+      .then(function () {
+        $("nStatus").textContent = "Notification sent to " + ($("nTarget").value === "vip" ? "VIP users." : "all users.");
+        $("nTitle").value = ""; $("nMessage").value = "";
+        toast("Notification sent"); loadNotifications();
+      })
+      .catch(function () { $("nStatus").textContent = "Send failed. Check login and rules."; })
+      .then(function () { $("nSendBtn").disabled = false; });
+  };
 
   function loadSettingsAdmin(){ if(!db||!isOwner())return;
     db.ref("settings").once("value").then(function(sn){var s=sn.val()||{},p=s.vipPlans||{},pay=s.payment||{};
@@ -660,7 +748,9 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       $("settingsBox").classList.toggle("hidden", !isOwner());
       $("vipKeysBox").classList.toggle("hidden", !isOwner());
       $("vipUsersBox").classList.toggle("hidden", !isOwner());
-      if (isOwner()) { loadSettingsAdmin(); loadVipKeys(); loadVipUsers(); }
+      $("notifBox").classList.toggle("hidden", !isOwner());
+      if (isOwner()) { loadSettingsAdmin(); loadVipKeys(); loadVipUsers(); loadNotifications(); }
+      else if (db) { db.ref("notifications").once("value").then(function (sn) { cleanupExpiredNotifications(sn.val() || {}); }).catch(function () {}); }
       $("allToolsTitle").textContent = isOwner() ? "ALL TOOLS" : "MY TOOLS";
       $("allToolsNote").textContent = isOwner()
         ? "Built-in tools and every saved tool show here, including team tools. The label on each tool shows whose it is. You can edit or delete team tools too; the tool stays in the team member's name."

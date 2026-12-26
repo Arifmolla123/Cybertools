@@ -66,12 +66,20 @@
   }
   window.vipDb = getDb;
 
-  function setUnlocked(username, expiry) {
+  function celebrateUnlock(expiry) {
+    if (window.ctNotifyLocal) {
+      window.ctNotifyLocal("vip", "VIP Unlocked",
+        "Congratulations! VIP is active until " + new Date(expiry).toLocaleDateString() +
+        ". All VIP tools are now unlocked.", true);
+    }
+  }
+  function setUnlocked(username, expiry, celebrate) {
     localStorage.setItem("vip_status", "active");
     localStorage.setItem("vip_expiry", new Date(expiry).toISOString());
     localStorage.setItem("vip_user", username);
     localStorage.setItem("vip_account", "1");
     localStorage.setItem("vip_last_check", String(Date.now()));
+    if (celebrate) celebrateUnlock(expiry);
   }
 
   /* Username + key login. First login binds this device; same device can
@@ -102,13 +110,13 @@
           bound.deviceModel = window.vipDeviceModel();
           bound.lastLoginAt = Date.now();
           return ref.set(bound).then(function () {
-            setUnlocked(rec.username || username, rec.expiry);
+            setUnlocked(rec.username || username, rec.expiry, true);
             return { ok: true, expiry: rec.expiry };
           }).catch(function () {
             return { ok: false, error: "Login failed. Check internet and try again." };
           });
         }
-        setUnlocked(rec.username || username, rec.expiry);
+        setUnlocked(rec.username || username, rec.expiry, true);
         return { ok: true, expiry: rec.expiry };
       });
     }).catch(function () {
@@ -167,6 +175,7 @@
           localStorage.setItem("vip_expiry", new Date(expiry).toISOString());
           localStorage.removeItem("vip_account");
           if (nameInput) localStorage.setItem("vip_user", nameInput);
+          celebrateUnlock(expiry);
           return { ok: true, expiry: expiry, days: days };
         }).catch(function () {
           return { ok: false, error: "Activation failed. Check internet and try again." };

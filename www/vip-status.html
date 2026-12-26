@@ -71,5 +71,5 @@ document.getElementById("actBtn").onclick=function(){
  if(keyInput.toUpperCase()===validKey){localStorage.setItem("vip_status","active");localStorage.setItem("vip_user",nameInput);alert("Access Granted!");renderStatus();return;}
  if(window.activateVipKey){window.activateVipKey(null,keyInput,nameInput).then(function(r){if(r.ok){alert("Access Granted! VIP valid until "+new Date(r.expiry).toLocaleDateString());}else alert(r.error);renderStatus();});}
  else alert("Invalid Key!");}};
-</script><script src="vip-key.js"></script>
+</script><script src="notifications.js"></script><script src="vip-key.js"></script>
 </body></html>
