@@ -254,6 +254,7 @@ header h1{color:#ffd700;text-shadow:0 0 14px rgba(255,215,0,.75);letter-spacing:
 <a href="popular.html" class="nav-btn"><i class="fas fa-fire"></i><span>Popular</span></a>
 </nav>
 <script src="tools.js"></script>
+<script src="favorites.js"></script>
 <script>
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDS2PkxK-i6I8ayI-l_f5XctS8YG1mbbI0",
@@ -266,12 +267,12 @@ const FIREBASE_CONFIG = {
 };
 const TOOL_BASE = "https://arifmolla123.github.io/Cybertools/";
 window.__CT_LOCAL_TOOLS = ["tools/age.html","tools/appname.html","tools/bmi.html","tools/cyber-news.html","tools/day-finder.html","tools/device-info.html","tools/fantasi/1.html","tools/linuxcmd.html","tools/news- generetor.html","tools/qr-tool.html","tools/shortcut-hub.html","tools/style-name.html","tools/url-shortner.html","tools/yt thumblain.html"];
-function resolveUrl(u){u=String(u||"").trim();if(!u||/^(https?:|javascript:|#|mailto:|tel:)/i.test(u))return u;var path=u.replace(/^\/+/, "");if(["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html"].indexOf(path)!==-1)return path;if(window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path))!==-1)return encodeURI(path);return TOOL_BASE+encodeURI(path);}
+function resolveUrl(u){u=String(u||"").trim();if(!u||/^(https?:|javascript:|#|mailto:|tel:)/i.test(u))return u;var path=u.replace(/^\/+/, "");if(["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html"].indexOf(path)!==-1)return path;if(window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path))!==-1)return encodeURI(path);return TOOL_BASE+encodeURI(path);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function safeIcon(i){var v=String(i||"").trim();return /^[a-z0-9\- ]+$/i.test(v)&&v?v:"fas fa-toolbox";}
 var builtin=(window.TOOLS&&window.TOOLS.length)?window.TOOLS:[];
 function mergeTools(remote){var out=[],seen={};builtin.forEach(function(b,i){var r=null;(remote||[]).forEach(function(t){if(t&&t.url===b.url)r=t;});var t=r||b,o={};for(var p in t)o[p]=t[p];if(o.order==null)o.order=i+1;out.push(o);seen[b.url]=true;});(remote||[]).forEach(function(t){if(t&&t.title&&t.url&&!seen[t.url])out.push(t);});return out;}
-function card(t,i){var vip=t.vip===true;var locked=vip&&localStorage.getItem("vip_status")!=="active";var delay=Math.min((i||0)*0.09,0.9).toFixed(2);return '<div class="trending-card'+(vip?' vip-card':'')+'" style="animation-delay:'+delay+'s'+(vip?','+delay+'s':'')+'" data-url="'+esc(t.url)+'" data-vip="'+(vip?'1':'')+'"><div class="icon-box"><i class="'+safeIcon(t.icon)+'"></i></div><div class="tool-info"><h3>'+esc(t.title)+(vip?' <span class="vip-badge"><i class="fas fa-crown"></i> VIP</span>':'')+'</h3><p>'+esc(t.desc)+'</p></div>'+(locked?'<i class="fas fa-lock lock-icon"></i>':'<i class="fas fa-chevron-right arrow-right"></i>')+'</div>';}
+function card(t,i){var vip=t.vip===true;var locked=vip&&localStorage.getItem("vip_status")!=="active";var delay=Math.min((i||0)*0.09,0.9).toFixed(2);return '<div class="trending-card'+(vip?' vip-card':'')+'" style="animation-delay:'+delay+'s'+(vip?','+delay+'s':'')+'" data-url="'+esc(t.url)+'" data-vip="'+(vip?'1':'')+'"><div class="icon-box"><i class="'+safeIcon(t.icon)+'"></i></div><div class="tool-info"><h3>'+esc(t.title)+(vip?' <span class="vip-badge"><i class="fas fa-crown"></i> VIP</span>':'')+'</h3><p>'+esc(t.desc)+'</p></div>'+(window.CTFav?window.CTFav.heartHTML(t):'')+(locked?'<i class="fas fa-lock lock-icon"></i>':'<i class="fas fa-chevron-right arrow-right"></i>')+'</div>';}
 var lastRemote=[];
 function render(remote){lastRemote=remote||[];
  var list=mergeTools(remote).filter(function(t){return t&&t.active!==false&&t.vip===true&&t.title&&t.url;}).sort(function(a,b){return (Number(a.order)||999)-(Number(b.order)||999);});

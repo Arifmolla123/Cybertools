@@ -251,6 +251,7 @@
   </div>
   <ul class="drawer-menu">
     <li><a href="profile.html"><i class="fas fa-id-card"></i> My Profile</a></li>
+    <li><a href="favorites.html"><i class="fas fa-heart" style="color:#ff2e63;"></i> My Favorites<span class="fav-count-badge" data-fav-count style="display:none;">0</span></a></li>
     <li onclick="checkVipAccess()"><a href="vip.html"><i class="fas fa-crown" style="color: gold;"></i> VIP Menu</a></li>
     <li><a href="plans.html"><i class="fas fa-gem" style="color: gold;"></i> VIP Plans</a></li>
     <li><a href="about.html"><i class="fas fa-info-circle"></i> About Us</a></li>
@@ -289,6 +290,11 @@
   <i class="fas fa-sliders-h"></i>
 </div>
 
+<div id="favSection" style="display:none;">
+  <div class="section-label"><span style="color:#ff2e63;"><i class="fas fa-heart"></i> MY FAVORITES</span><a href="favorites.html" style="color:#ff2e63;text-decoration:none;">VIEW ALL</a></div>
+  <div class="tool-list" id="favList"></div>
+</div>
+
 <div class="section-label"><span>CATEGORIES</span></div>
 <div class="cat-scroll" id="categoryList"></div>
 
@@ -305,6 +311,7 @@
 <div id="toast"></div>
 
 <script src="tools.js"></script>
+<script src="favorites.js"></script>
 <script>
 /* ===== connected: Firebase config + built-in fallback (design untouched) ===== */
 const FIREBASE_CONFIG = {
@@ -346,7 +353,7 @@ window.__ctResolve = function (u) {
   u = String(u || "").trim();
   if (!u || /^(https?:|javascript:|#|mailto:|tel:)/i.test(u)) return u;
   var path = u.replace(/^\/+/, "");
-  if (["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html"].indexOf(path) !== -1) return path;
+  if (["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html"].indexOf(path) !== -1) return path;
   if (window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path)) !== -1) return encodeURI(path);
   return TOOL_BASE + encodeURI(path);
 };
@@ -446,6 +453,7 @@ window.__ctSafeIcon = function (i) {
         });
       }
       a.innerHTML =
+        (window.CTFav ? window.CTFav.heartHTML(tool) : '') +
         (tool.vip === true ? '<span class="vip-badge"><i class="fas fa-crown"></i>VIP</span>' : '') +
         '<div class="tool-icon"><i class="' + window.__ctSafeIcon(tool.icon) + '"></i></div>' +
         '<h4>' + window.__ctEsc(tool.title) + '</h4>' +
@@ -462,8 +470,50 @@ window.__ctSafeIcon = function (i) {
     refresh();
   }
 
+  // ---- My Favorites row (only when favorites exist) ----
+  function renderFavorites() {
+    var section = document.getElementById("favSection");
+    var favListEl = document.getElementById("favList");
+    if (!section || !favListEl || !window.CTFav) return;
+    var favUrls = {};
+    window.CTFav.list().forEach(function (f) { favUrls[f.url] = true; });
+    // Match by url against current merged list: deleted/hidden tools are
+    // skipped, title/icon always come from the current list.
+    var favTools = allTools.filter(function (t) {
+      return t && t.active !== false && t.title && t.url && favUrls[t.url];
+    }).slice().sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
+    if (!favTools.length) { section.style.display = "none"; favListEl.innerHTML = ""; return; }
+    section.style.display = "";
+    favListEl.innerHTML = "";
+    favTools.forEach(function (tool) {
+      var a = document.createElement("a");
+      a.className = "tool-card";
+      a.href = window.__ctResolve(tool.url);
+      if (tool.vip === true) {
+        a.addEventListener("click", function (e) {
+          if (localStorage.getItem("vip_status") !== "active") {
+            e.preventDefault(); e.stopPropagation();
+            window.checkVipAccess();
+          }
+        });
+      }
+      a.innerHTML =
+        window.CTFav.heartHTML(tool) +
+        (tool.vip === true ? '<span class="vip-badge"><i class="fas fa-crown"></i>VIP</span>' : '') +
+        '<div class="tool-icon"><i class="' + window.__ctSafeIcon(tool.icon) + '"></i></div>' +
+        '<h4>' + window.__ctEsc(tool.title) + '</h4>' +
+        '<p>' + window.__ctEsc(tool.desc) + '</p>';
+      favListEl.appendChild(a);
+    });
+  }
+  document.addEventListener("ct-favorites-changed", function () {
+    renderFavorites();
+    if (window.CTFav) window.CTFav.updateBadges();
+  });
+
   // ---- Combined refresh ----
   function refresh() {
+    renderFavorites();
     var q = searchInput.value.toLowerCase().trim();
     var list = allTools.filter(function (t) { return t && t.active !== false && t.title && t.url; })
       .slice().sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
