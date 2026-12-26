@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>VIP Payment</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins,Arial,sans-serif}
+body{background:linear-gradient(135deg,#050505,#0c0c0c);color:#fff;min-height:100vh;padding-bottom:40px}
+header{display:flex;align-items:center;gap:14px;padding:15px 20px;background:#000;border-bottom:1px solid #222;position:sticky;top:0;z-index:10}
+header a{color:#fff;text-decoration:none;font-size:1.2rem}header h1{font-size:1.05rem;color:#ffd700;letter-spacing:1px}
+.wrap{max-width:480px;margin:0 auto;padding:20px}
+.hero{text-align:center;padding:22px 10px}.hero i{font-size:3rem;color:#ffd700;text-shadow:0 0 24px rgba(255,215,0,.7);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{transform:scale(1.08);text-shadow:0 0 38px rgba(255,215,0,.95)}}
+.hero h2{margin:10px 0 4px}.hero p{color:#aaa;font-size:.85rem}
+.card{background:#141414;border:1px solid rgba(255,215,0,.45);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 0 18px rgba(255,215,0,.08);animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.card.pop{border-color:#ffd700;box-shadow:0 0 26px rgba(255,215,0,.25)}
+.badge{display:inline-block;background:#ffd700;color:#000;font-size:.65rem;font-weight:700;padding:3px 8px;border-radius:20px}
+.price{font-size:1.7rem;font-weight:700;color:#ffd700;margin:8px 0 2px}.usd{color:#aaa;font-size:.85rem}
+ul{list-style:none;margin:12px 0}li{color:#ddd;font-size:.88rem;padding:4px 0}li i{color:#00ff41;margin-right:8px}
+.btn{display:block;text-align:center;background:linear-gradient(90deg,#b8860b,#ffd700);color:#000;font-weight:700;padding:13px;border-radius:12px;text-decoration:none;border:none;width:100%;font-size:1rem;cursor:pointer}
+.btn.green{background:#25D366;color:#fff}.btn.ghost{background:#1c1c1c;color:#ffd700;border:1px solid #ffd700}
+input{width:100%;background:#000;border:1px solid #333;border-radius:10px;color:#fff;padding:12px;margin:6px 0 12px;outline:none}
+label{font-size:.75rem;color:#aaa;letter-spacing:1px}
+.note{color:#aaa;font-size:.82rem;line-height:1.6}.pending{color:#ffb300;font-size:.85rem;margin:8px 0}
+.method h3{margin-bottom:6px}.method h3 i{color:#ffd700;margin-right:8px}
+.status{font-size:1.2rem;font-weight:700}.ok{color:#00ff41}.no{color:#ff5252}
+</style></head>
+<body><header><a href="index.html"><i class="fas fa-arrow-left"></i></a><h1>VIP PAYMENT</h1></header>
+<div class="wrap"><div class="hero"><i class="fas fa-crown"></i><h2 id="planName">VIP Plan</h2><p id="planPrice"></p></div>
+<div class="card method"><h3><i class="fas fa-mobile-screen"></i>UPI (India)</h3><div id="upiBox"></div></div>
+<div class="card method"><h3><i class="fab fa-paypal"></i>PayPal (International)</h3><div id="paypalBox"></div></div>
+<div class="card method"><h3><i class="fas fa-credit-card"></i>Card / International Payment</h3><div id="intlBox"></div></div>
+<div class="card"><h3>After payment</h3><p class="note">Fill your name and phone/WhatsApp number, then tap below. We will send your VIP key on WhatsApp.</p><br>
+<label>YOUR NAME</label><input id="buyerName" placeholder="Your name">
+<label>PHONE / WHATSAPP NUMBER</label><input id="buyerPhone" placeholder="+91 / country code + number">
+<button class="btn green" id="paidBtn"><i class="fab fa-whatsapp"></i> I Have Paid</button></div></div>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script><script>const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDS2PkxK-i6I8ayI-l_f5XctS8YG1mbbI0",
+  authDomain: "admin-panel-1946a.firebaseapp.com",
+  databaseURL: "https://admin-panel-1946a-default-rtdb.firebaseio.com/",
+  projectId: "admin-panel-1946a",
+  storageBucket: "admin-panel-1946a.firebasestorage.app",
+  messagingSenderId: "78923664766",
+  appId: "1:78923664766:web:e599e323cca341ab14772f"
+};
+var DEFAULT_PLANS={m1:{name:"1 Month",months:1,inr:199,usd:3},m3:{name:"3 Months",months:3,inr:399,usd:5},y1:{name:"1 Year",months:12,inr:999,usd:12}};
+function loadSettings(cb){var done=false;function fin(s){if(!done){done=true;cb(s||{});}}
+ try{firebase.initializeApp(FIREBASE_CONFIG);firebase.database().ref("settings").once("value").then(function(sn){fin(sn.val()||{});}).catch(function(){fin({});});}catch(e){fin({});}
+ setTimeout(function(){fin({});},3500);}
+function plansOf(s){var p={};for(var k in DEFAULT_PLANS){p[k]=Object.assign({},DEFAULT_PLANS[k],(s.vipPlans||{})[k]||{});}return p;}
+
+var planKey=new URLSearchParams(location.search).get("plan")||"m1";
+loadSettings(function(s){var p=plansOf(s)[planKey]||DEFAULT_PLANS.m1,pay=s.payment||{};
+ document.getElementById("planName").textContent=p.name+" VIP";
+ document.getElementById("planPrice").textContent="\u20B9"+p.inr+"  (approx $"+p.usd+" USD)";
+ var pending='<p class="pending">Payment setup pending \u2014 contact on WhatsApp.</p><a class="btn green" href="https://wa.me/917865875762?text='+encodeURIComponent("Hello Arif, I want to buy VIP "+p.name+" plan")+'" target="_blank"><i class="fab fa-whatsapp"></i> Buy on WhatsApp</a>';
+ document.getElementById("upiBox").innerHTML=pay.upiId
+  ?'<p class="note">Pay \u20B9'+p.inr+' to this UPI ID:</p><input readonly value="'+pay.upiId+'" onclick="this.select()"><a class="btn" href="upi://pay?pa='+encodeURIComponent(pay.upiId)+'&am='+p.inr+'&cu=INR&tn='+encodeURIComponent("Cyber Tools VIP "+p.name)+'">Pay with UPI App</a>'
+  :pending;
+ document.getElementById("paypalBox").innerHTML=pay.paypalLink
+  ?'<p class="note">Pay approx $'+p.usd+' USD with PayPal from any country.</p><br><a class="btn" href="'+pay.paypalLink+'" target="_blank">Pay with PayPal</a>':pending;
+ document.getElementById("intlBox").innerHTML=pay.intlLink
+  ?'<p class="note">Pay approx $'+p.usd+' USD by card from any country.</p><br><a class="btn" href="'+pay.intlLink+'" target="_blank">Pay by Card</a>':pending;
+ document.getElementById("paidBtn").onclick=function(){
+  var n=document.getElementById("buyerName").value.trim(),ph=document.getElementById("buyerPhone").value.trim();
+  if(!n||!ph){alert("Please enter your name and number.");return;}
+  var msg="Hello Arif, I have paid for VIP "+p.name+" plan (\u20B9"+p.inr+" / $"+p.usd+"). Name: "+n+", Number: "+ph+". Please send my VIP key.";
+  window.open("https://wa.me/917865875762?text="+encodeURIComponent(msg),"_blank");};});
+</script></body></html>

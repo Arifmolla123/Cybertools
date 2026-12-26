@@ -44,6 +44,7 @@ window.TOOLS = [
     desc: "Generate news with your own photos",
     icon: "fas fa-newspaper",
     url: "tools/news- generetor.html",
+    popular: true,
     category: "Web"
   },
   {
@@ -72,6 +73,7 @@ window.TOOLS = [
     desc: "Scan and generate QR codes",
     icon: "fas fa-qrcode",
     url: "tools/qr-tool.html",
+    popular: true,
     category: "Web"
   },
   {
@@ -86,6 +88,7 @@ window.TOOLS = [
     desc: "Host html, css, js, php, image, zip",
     icon: "fas fa-code-branch",
     url: "http://hostfile.is-great.net/",
+    popular: true,
     category: "Web"
   },
   {
@@ -110,6 +113,6 @@ window.TOOLS.push(
   {title:"BMI Calculator",desc:"Calculate your body mass index",icon:"fas fa-weight-scale",url:"tools/bmi.html",category:"System"},
   {title:"Cyber News",desc:"Latest cyber security news",icon:"fas fa-shield-alt",url:"tools/cyber-news.html",category:"Security"},
   {title:"Linux Commands",desc:"Linux command cheat sheet",icon:"fab fa-linux",url:"tools/linuxcmd.html",category:"System"},
-  {title:"URL Shortener",desc:"Make short links easily",icon:"fas fa-link",url:"tools/url-shortner.html",category:"Web"},
+  {title:"URL Shortener",desc:"Make short links easily",icon:"fas fa-link",url:"tools/url-shortner.html",category:"Web",popular:true},
   {title:"App Name Ideas",desc:"Hacking style app names and details",icon:"fas fa-mobile-screen",url:"tools/appname.html",category:"Web"}
 );

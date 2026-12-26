@@ -252,6 +252,7 @@
   <ul class="drawer-menu">
     <li><a href="profile.html"><i class="fas fa-id-card"></i> My Profile</a></li>
     <li onclick="checkVipAccess()"><a href="vip.html"><i class="fas fa-crown" style="color: gold;"></i> VIP Menu</a></li>
+    <li><a href="plans.html"><i class="fas fa-gem" style="color: gold;"></i> VIP Plans</a></li>
     <li><a href="about.html"><i class="fas fa-info-circle"></i> About Us</a></li>
     <li><a href="https://vip-tools-backend.onrender.com/support"><i class="fas fa-headset"></i> Support</a></li>
     <li><a href="contact.html"><i class="fas fa-id-card"></i> Contact</a></li>
@@ -342,7 +343,7 @@ window.__ctResolve = function (u) {
   u = String(u || "").trim();
   if (!u || /^(https?:|javascript:|#|mailto:|tel:)/i.test(u)) return u;
   var path = u.replace(/^\/+/, "");
-  if (["index.html","admin.html","popular.html","vip-tools.html"].indexOf(path) !== -1) return path;
+  if (["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html"].indexOf(path) !== -1) return path;
   if (window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path)) !== -1) return encodeURI(path);
   return TOOL_BASE + encodeURI(path);
 };
@@ -538,8 +539,8 @@ window.__ctSafeIcon = function (i) {
       '<i class="fas fa-crown" style="color:gold;font-size:3rem;margin-bottom:15px;"></i>' +
       '<h3 style="color:gold;font-size:1.2rem;margin-bottom:10px;">VIP ACCESS LOCKED</h3>' +
       '<p style="color:#ccc;font-size:0.85rem;line-height:1.5;margin-bottom:20px;">টাকা দেওয়ার সময় যে নাম/নম্বর দিয়েছেন সেটি দিয়ে VIP Key অ্যাক্টিভেট করুন।</p>' +
-      '<a href="https://wa.me/917865875762?text=Hello%20Arif,%20I%20want%20to%20buy%20VIP%20Key" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#25D366;color:#fff;padding:12px;border-radius:10px;font-weight:bold;font-size:0.95rem;text-decoration:none;margin-bottom:15px;" target="_blank"><i class="fab fa-whatsapp"></i> Buy VIP Key</a>' +
-      '<input type="text" id="modalName" placeholder="রেজিস্টার্ড নাম / ফোন..." style="width:100%;background:#000;border:1px solid #333;padding:10px;border-radius:8px;color:#fff;font-size:0.85rem;outline:none;margin-bottom:10px;">' +
+      '<a href="plans.html" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#25D366;color:#fff;padding:12px;border-radius:10px;font-weight:bold;font-size:0.95rem;text-decoration:none;margin-bottom:15px;" target="_blank"><i class="fab fa-whatsapp"></i> Buy VIP Key</a>' +
+      '<input type="text" id="modalName" placeholder="VIP Username" style="width:100%;background:#000;border:1px solid #333;padding:10px;border-radius:8px;color:#fff;font-size:0.85rem;outline:none;margin-bottom:10px;">' +
       '<input type="text" id="modalKey" placeholder="VIP Key..." style="width:100%;background:#000;border:1px solid #333;padding:10px;border-radius:8px;color:#fff;font-size:0.85rem;outline:none;margin-bottom:10px;">' +
       '<button onclick="submitModalKey()" style="width:100%;background:gold;color:#000;border:none;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer;">Activate VIP</button>' +
       '<button onclick="document.getElementById(\'vipModal\').remove()" style="background:transparent;border:none;color:#888;margin-top:15px;font-size:0.8rem;cursor:pointer;">Close</button>' +
@@ -551,6 +552,16 @@ window.__ctSafeIcon = function (i) {
     var nameInput = document.getElementById("modalName").value.trim();
     var keyInput = document.getElementById("modalKey").value.trim();
     if (!nameInput || !keyInput) { alert("দয়া করে নাম এবং Key দুটি পূরণ করুন!"); return; }
+    if (window.vipLogin) {
+      window.vipLogin(null, nameInput, keyInput).then(function (r) {
+        if (r.ok) { alert("Access Granted! VIP valid until " + new Date(r.expiry).toLocaleDateString()); document.getElementById("vipModal").remove(); window.location.href = "vip-tools.html"; }
+        else if (r.accountMissing) legacyVip();
+        else alert(r.error);
+      });
+      return;
+    }
+    legacyVip();
+    function legacyVip() {
     var secretWord = "ARIF_KING_786";
     var validKey = btoa(nameInput.toLowerCase() + secretWord).substring(0, 10).toUpperCase();
     if (keyInput.toUpperCase() === validKey) {
@@ -559,8 +570,14 @@ window.__ctSafeIcon = function (i) {
       alert("Access Granted!");
       document.getElementById("vipModal").remove();
       window.location.href = "vip.html";
-    } else {
-      alert("Invalid Key!");
+      return;
+    }
+    if (window.activateVipKey) {
+      window.activateVipKey(null, keyInput, nameInput).then(function (r) {
+        if (r.ok) { alert("Access Granted! VIP valid until " + new Date(r.expiry).toLocaleDateString()); document.getElementById("vipModal").remove(); window.location.href = "vip-tools.html"; }
+        else alert(r.error);
+      });
+    } else alert("Invalid Key!");
     }
   };
 
@@ -638,5 +655,6 @@ window.__ctSafeIcon = function (i) {
   }, function () { /* unreachable: cached/hardcoded tools stay */ });
 })();
 </script>
+<script src="vip-key.js"></script>
 </body>
 </html>
