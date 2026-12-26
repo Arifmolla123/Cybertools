@@ -2,7 +2,9 @@
   "rules": {
     "tools": {
       ".read": true,
-      ".write": "auth != null"
+      "$tool": {
+        ".write": "auth != null && (auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2' || (auth.uid === 'ONwBA1SWZYVCH7qFeDk1WWuVT902' && ((!data.exists() && newData.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid && (!newData.exists() || newData.child('ownerUid').val() === auth.uid)))))"
+      }
     },
     "vip_users": {
       ".read": true,
@@ -15,6 +17,57 @@
     "vip_plans": {
       ".read": true,
       ".write": true
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2'"
+    },
+    "vip_keys": {
+      ".read": true,
+      "$hash": {
+        ".write": "auth != null && auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2' || (data.exists() && data.child('used').val() === false && newData.exists() && newData.child('used').val() === true && newData.child('days').val() === data.child('days').val() && newData.child('note').val() === data.child('note').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.hasChildren(['days','createdAt','ownerUid','used','activatedAt','expiry']))",
+        ".validate": "newData.hasChildren(['days','createdAt','ownerUid','used']) && newData.child('days').isNumber() && newData.child('used').isBoolean()"
+      }
+    },
+    "vip_accounts": {
+      ".read": true,
+      "$u": {
+        ".write": "auth != null && auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2' || (data.exists() && data.child('status').val() === 'active' && !data.child('deviceId').exists() && newData.exists() && newData.child('username').val() === data.child('username').val() && newData.child('keyHash').val() === data.child('keyHash').val() && newData.child('note').val() === data.child('note').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('expiry').val() === data.child('expiry').val() && newData.child('status').val() === data.child('status').val() && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('deviceId').isString() && newData.child('deviceId').val().length > 3)",
+        ".validate": "newData.hasChildren(['username','keyHash','createdAt','expiry','status','ownerUid'])",
+        "username": {
+          ".validate": true
+        },
+        "keyHash": {
+          ".validate": true
+        },
+        "note": {
+          ".validate": true
+        },
+        "createdAt": {
+          ".validate": true
+        },
+        "expiry": {
+          ".validate": true
+        },
+        "status": {
+          ".validate": true
+        },
+        "deviceId": {
+          ".validate": true
+        },
+        "deviceModel": {
+          ".validate": true
+        },
+        "lastLoginAt": {
+          ".validate": true
+        },
+        "ownerUid": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
