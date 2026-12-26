@@ -11,12 +11,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.ActionMode;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -61,9 +66,19 @@ public class MainActivity extends BridgeActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Light theme BEFORE super: the app UI is the web page (unchanged),
+        // but Android's floating text-selection / paste toolbar takes its
+        // colours from the activity theme. With the dark theme it rendered
+        // as a black box with black, unreadable Paste/Copy text. A light
+        // AppCompat theme makes that toolbar white with dark text/icons.
+        try {
+            setTheme(androidx.appcompat.R.style.Theme_AppCompat_Light_NoActionBar);
+        } catch (Exception ignored) {
+        }
         super.onCreate(savedInstanceState);
 
         // Black background so there is never a white flash.
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         if (this.getBridge() != null && this.getBridge().getWebView() != null) {
             this.getBridge().getWebView().setBackgroundColor(Color.BLACK);
         }
@@ -95,6 +110,37 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemUI();
+    }
+
+    /* ------------- Text selection / paste toolbar ------------- */
+
+    // Long-press in an input shows Android's floating toolbar
+    // (Paste / Copy / Select all). Keep it fully enabled and readable:
+    // light toolbar from the theme above, plus dark-tinted icons here
+    // so nothing renders black-on-black.
+    @Override
+    public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) {
+        return super.onWindowStartingActionMode(callback, type);
+    }
+
+    @Override
+    public void onActionModeStarted(ActionMode mode) {
+        super.onActionModeStarted(mode);
+        try {
+            Menu menu = mode.getMenu();
+            if (menu != null) {
+                for (int i = 0; i < menu.size(); i++) {
+                    MenuItem item = menu.getItem(i);
+                    Drawable icon = item.getIcon();
+                    if (icon != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        Drawable tinted = icon.mutate();
+                        tinted.setTint(Color.parseColor("#212121"));
+                        item.setIcon(tinted);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     /* ---------------- Runtime permissions (camera / mic) ---------------- */
@@ -283,6 +329,13 @@ public class MainActivity extends BridgeActivity {
         String js = "(function() {"
             + "  if (window.__cyberToolsInjected) return;"
             + "  window.__cyberToolsInjected = true;"
+            // Selection: inputs must stay long-press selectable/pasteable,
+            // with a visible selection highlight. Never block contextmenu.
+            + "  try { var st = document.createElement('style');"
+            + "    st.textContent = 'input,textarea,[contenteditable]{-webkit-user-select:text !important;user-select:text !important;}'"
+            + "      + '::selection{background:#00c853;color:#000;}'"
+            + "      + 'input::selection,textarea::selection{background:#00c853;color:#000;}';"
+            + "    (document.head || document.documentElement).appendChild(st); } catch(e) {}"
             // Clipboard: route navigator.clipboard to the native bridge.
             + "  if (typeof window.AndroidClipboard !== 'undefined') {"
             + "    var clip = {"
