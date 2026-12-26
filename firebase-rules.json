@@ -68,6 +68,37 @@
           ".validate": false
         }
       }
+    },
+    "notifications": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && (auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2' || (auth.uid === 'ONwBA1SWZYVCH7qFeDk1WWuVT902' && !data.exists() && newData.exists() && newData.child('type').val() === 'tool' && newData.child('createdBy').val() === auth.uid && newData.child('target').val() === 'all')) || (!newData.exists() && data.exists() && data.child('createdAt').isNumber() && data.child('createdAt').val() < now - 86400000)",
+        ".validate": "newData.hasChildren(['type','title','message','icon','createdAt','createdBy','target'])",
+        "type": {
+          ".validate": "newData.isString() && (newData.val() === 'tool' || newData.val() === 'vip' || newData.val() === 'announcement' || newData.val() === 'update' || newData.val() === 'offer')"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+        },
+        "message": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 400"
+        },
+        "icon": {
+          ".validate": "newData.isString()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "createdBy": {
+          ".validate": "newData.isString()"
+        },
+        "target": {
+          ".validate": "newData.val() === 'all' || newData.val() === 'vip'"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
