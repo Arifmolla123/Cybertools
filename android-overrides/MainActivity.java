@@ -1,20 +1,30 @@
 package com.arif.cybertools;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -26,20 +36,39 @@ import com.getcapacitor.BridgeWebViewClient;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
 
+/**
+ * Cyber Tools app shell.
+ *
+ * The bundled www/index.html IS the app (full screen, no website iframe).
+ * Tool pages open in this same WebView, so the native bridges below
+ * (camera permission, clipboard, downloads, file upload) apply to them.
+ * Android Back returns to the app home screen.
+ */
 public class MainActivity extends BridgeActivity {
 
+    private static final int REQ_PERMISSIONS = 1001;
+    private static final int REQ_FILE_CHOOSER = 1002;
+
     private WebView webView;
+    private PermissionRequest pendingPermissionRequest;
+    private ValueCallback<Uri[]> filePathCallback;
+    private long lastBackPress = 0;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
-        // সাদা স্ক্রিন দূর করার জন্য WebView-এর ব্যাকগ্রাউন্ড কালো করা হলো
-        this.getBridge().getWebView().setBackgroundColor(Color.BLACK);
-        
+
+        // Black background so there is never a white flash.
+        if (this.getBridge() != null && this.getBridge().getWebView() != null) {
+            this.getBridge().getWebView().setBackgroundColor(Color.BLACK);
+        }
         hideSystemUI();
+        requestRuntimePermissions();
 
         this.bridge.getWebView().post(new Runnable() {
             @Override
@@ -48,6 +77,8 @@ public class MainActivity extends BridgeActivity {
             }
         });
     }
+
+    /* ---------------- Full screen ---------------- */
 
     private void hideSystemUI() {
         View decorView = getWindow().getDecorView();
@@ -66,6 +97,43 @@ public class MainActivity extends BridgeActivity {
         if (hasFocus) hideSystemUI();
     }
 
+    /* ---------------- Runtime permissions (camera / mic) ---------------- */
+
+    private void requestRuntimePermissions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        List<String> needed = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA);
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (!needed.isEmpty()) {
+            requestPermissions(needed.toArray(new String[0]), REQ_PERMISSIONS);
+        }
+    }
+
+    private boolean hasCameraPermission() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+            || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_PERMISSIONS && pendingPermissionRequest != null) {
+            // Grant the web page whatever it asked for; Android itself
+            // still enforces the runtime permission the user just chose.
+            try {
+                pendingPermissionRequest.grant(pendingPermissionRequest.getResources());
+            } catch (Exception ignored) {
+            }
+            pendingPermissionRequest = null;
+        }
+    }
+
+    /* ---------------- WebView setup ---------------- */
+
     private void setupWebView() {
         webView = this.bridge.getWebView();
         if (webView == null) return;
@@ -83,205 +151,372 @@ public class MainActivity extends BridgeActivity {
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        
-        // নতুন উইন্ডো (target="_blank") সাপোর্ট করার জন্য
         settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
+        // Native bridges available to every page in this WebView.
         webView.addJavascriptInterface(new NativeDownloadBridge(this, webView), "AndroidDownload");
         webView.addJavascriptInterface(new ClipboardBridge(this), "AndroidClipboard");
 
-        // ফাইল আপলোড বা পপআপ হ্যান্ডেল করার জন্য
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+
+            // Camera / microphone for getUserMedia() tool pages.
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (hasCameraPermission()) {
+                            request.grant(request.getResources());
+                        } else {
+                            // Ask Android first, then grant the page request.
+                            pendingPermissionRequest = request;
+                            requestRuntimePermissions();
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingPermissionRequest == request) pendingPermissionRequest = null;
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin,
+                    GeolocationPermissions.Callback callback) {
+                callback.invoke(origin, true, false);
+            }
+
+            // File upload (<input type="file">) inside tool pages.
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                    FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                Intent intent;
+                try {
+                    intent = params.createIntent();
+                } catch (Exception e) {
+                    intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                }
+                try {
+                    startActivityForResult(intent, REQ_FILE_CHOOSER);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "No file app found", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+                return true;
+            }
+        });
 
         webView.setDownloadListener(new DownloadListener() {
             @Override
-            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+            public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                    String mimetype, long contentLength) {
                 try {
                     if (url.startsWith("data:")) {
-                        handleDataUrl(url);
+                        handleDataUrl(url, null);
                     } else if (url.startsWith("blob:")) {
-                        convertBlobAndDownload(url);
+                        convertBlobAndDownload(url, null);
                     } else {
-                        handleHttpDownload(url, userAgent, contentDisposition, mimetype);
+                        handleHttpDownload(url, userAgent, contentDisposition, mimetype, null);
                     }
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, "Download failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show();
                 }
             }
         });
-        
+
         webView.setHapticFeedbackEnabled(false);
 
         webView.setWebViewClient(new BridgeWebViewClient(bridge) {
-            @Override
-            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                super.onPageStarted(view, url, favicon);
-                injectWebScripts(view);
-            }
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 injectWebScripts(view);
             }
 
-            // 🌟 নতুন ফিক্স: সব লিংক অ্যাপের ভেতরেই ওপেন হবে
+            // Every link opens inside the app, never in a browser.
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // return false মানে হলো WebView নিজেই লিংকটি লোড করবে
-                return false; 
+                return false;
             }
         });
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE_CHOOSER) {
+            Uri[] results = null;
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                        results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                }
+            }
+            if (filePathCallback != null) {
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+        }
+    }
+
+    /* ---------------- JS helpers injected into every page ---------------- */
+
     private void injectWebScripts(WebView view) {
-        String js = "(function() {" +
-            "  if (typeof window.AndroidClipboard === 'undefined') return;" +
-            // ১. ক্লিপবোর্ড ফিক্স
-            "  try {" +
-            "    Object.defineProperty(navigator, 'clipboard', {" +
-            "      value: {" +
-            "        readText: function() { return Promise.resolve(window.AndroidClipboard.paste()); }," +
-            "        writeText: function(text) { window.AndroidClipboard.copy(text); return Promise.resolve(); }" +
-            "      }," +
-            "      configurable: true, writable: true" +
-            "    });" +
-            "  } catch(e) {" +
-            "    navigator.clipboard = {" +
-            "      readText: function() { return Promise.resolve(window.AndroidClipboard.paste()); }," +
-            "      writeText: function(text) { window.AndroidClipboard.copy(text); return Promise.resolve(); }" +
-            "    };" +
-            "  }" +
-            // ২. ডাউনলোড ইন্টারসেপ্টর
-            "  if (typeof window.AndroidDownload !== 'undefined') {" +
-            "    if (!window.originalAnchorClick) {" +
-            "      window.originalAnchorClick = HTMLAnchorElement.prototype.click;" +
-            "      HTMLAnchorElement.prototype.click = function() {" +
-            "        if ((this.href.startsWith('data:') || this.href.startsWith('blob:')) && this.download) {" +
-            "          window.AndroidDownload.download(this.href, this.download);" +
-            "        } else {" +
-            "          window.originalAnchorClick.apply(this, arguments);" +
-            "        }" +
-            "      };" +
-            "    }" +
-            "    document.addEventListener('click', function(e) {" +
-            "      var a = e.target.closest('a');" +
-            "      if (a && a.href && (a.href.startsWith('data:') || a.href.startsWith('blob:'))) {" +
-            "        e.preventDefault();" +
-            "        window.AndroidDownload.download(a.href, a.download || 'download.png');" +
-            "      }" +
-            "    }, true);" +
-            "  }" +
-            // ৩. target="_blank" ফিক্স (নতুন ট্যাবে ওপেন হওয়া বন্ধ করে একই পেজে লোড করবে)
-            "  document.addEventListener('click', function(e) {" +
-            "    var a = e.target.closest('a');" +
-            "    if (a && a.target === '_blank') {" +
-            "      a.target = '_self';" +
-            "    }" +
-            "  }, true);" +
-            "})();";
+        String js = "(function() {"
+            + "  if (window.__cyberToolsInjected) return;"
+            + "  window.__cyberToolsInjected = true;"
+            // Clipboard: route navigator.clipboard to the native bridge.
+            + "  if (typeof window.AndroidClipboard !== 'undefined') {"
+            + "    var clip = {"
+            + "      readText: function() { return Promise.resolve(window.AndroidClipboard.paste()); },"
+            + "      writeText: function(text) { window.AndroidClipboard.copy(String(text)); return Promise.resolve(); }"
+            + "    };"
+            + "    try { Object.defineProperty(navigator, 'clipboard',"
+            + "      { value: clip, configurable: true, writable: true }); }"
+            + "    catch(e) { try { navigator.clipboard = clip; } catch(e2) {} }"
+            + "  }"
+            // Downloads: data:/blob: links go to the native bridge.
+            + "  if (typeof window.AndroidDownload !== 'undefined') {"
+            + "    document.addEventListener('click', function(e) {"
+            + "      var a = e.target.closest ? e.target.closest('a') : null;"
+            + "      if (!a || !a.href) return;"
+            + "      if (a.target === '_blank') a.target = '_self';"
+            + "      if (a.href.startsWith('data:') || a.href.startsWith('blob:')) {"
+            + "        e.preventDefault();"
+            + "        window.AndroidDownload.download(a.href, a.download || 'cybertools-download');"
+            + "      }"
+            + "    }, true);"
+            + "  }"
+            + "})();";
         view.evaluateJavascript(js, null);
     }
 
-    private void handleHttpDownload(String url, String userAgent, String contentDisposition, String mimetype) {
+    /* ---------------- Downloads ---------------- */
+
+    private String safeFileName(String name, String fallback) {
+        if (name == null || name.trim().isEmpty()) return fallback;
+        String clean = name.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+        return clean.isEmpty() ? fallback : clean;
+    }
+
+    private void handleHttpDownload(String url, String userAgent, String contentDisposition,
+            String mimetype, String preferredName) {
         try {
-            String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+            String fileName = safeFileName(preferredName,
+                URLUtil.guessFileName(url, contentDisposition, mimetype));
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-            request.setMimeType(mimetype);
-            request.addRequestHeader("User-Agent", userAgent);
+            if (mimetype != null && !mimetype.isEmpty()) request.setMimeType(mimetype);
+            if (userAgent != null && !userAgent.isEmpty()) {
+                request.addRequestHeader("User-Agent", userAgent);
+            }
+            String cookie = CookieManager.getInstance().getCookie(url);
+            if (cookie != null) request.addRequestHeader("Cookie", cookie);
             request.setDescription("Downloading...");
             request.setTitle(fileName);
-            request.allowScanningByMediaScanner();
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setNotificationVisibility(
+                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
 
             DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             if (dm != null) {
                 dm.enqueue(request);
+                Toast.makeText(this, "Downloading: " + fileName, Toast.LENGTH_SHORT).show();
                 notifyJS("onNativeDownloadComplete", fileName);
             }
         } catch (Exception e) {
-            notifyJS("onNativeDownloadError", e.getMessage());
+            Toast.makeText(this, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            notifyJS("onNativeDownloadError", String.valueOf(e.getMessage()));
         }
     }
 
-    private void handleDataUrl(String dataUrl) {
-        try {
-            String[] parts = dataUrl.split(",", 2);
-            String meta = parts[0];
-            String base64Data = parts[1];
+    private void handleDataUrl(String dataUrl, String preferredName) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    int comma = dataUrl.indexOf(',');
+                    if (comma < 0) throw new IllegalArgumentException("Bad data URL");
+                    String meta = dataUrl.substring(0, comma);
+                    String payload = dataUrl.substring(comma + 1);
 
-            String mime = "image/png";
-            if (meta.contains("image/jpeg") || meta.contains("image/jpg")) mime = "image/jpeg";
-            else if (meta.contains("image/webp")) mime = "image/webp";
-            else if (meta.contains("application/pdf")) mime = "application/pdf";
+                    String mime = "application/octet-stream";
+                    if (meta.startsWith("data:") && meta.length() > 5) {
+                        String type = meta.substring(5).split(";")[0].trim();
+                        if (!type.isEmpty()) mime = type;
+                    }
+                    String ext = mime.contains("/") ? mime.split("/")[1] : "bin";
+                    ext = ext.replaceAll("[^a-zA-Z0-9]", "");
+                    if (ext.isEmpty()) ext = "bin";
+                    String fileName = safeFileName(preferredName,
+                        "cybertools-" + System.currentTimeMillis() + "." + ext);
+                    if (!fileName.contains(".")) fileName = fileName + "." + ext;
 
-            String ext = mime.split("/")[1];
-            String fileName = "cybertools-" + System.currentTimeMillis() + "." + ext;
+                    byte[] bytes = meta.contains(";base64")
+                        ? Base64.decode(payload, Base64.DEFAULT)
+                        : Uri.decode(payload).getBytes("UTF-8");
 
-            byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
-            File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-            if (!downloadsDir.exists()) downloadsDir.mkdirs();
-            File outFile = new File(downloadsDir, fileName);
+                    saveToDownloads(fileName, mime, bytes);
+                    final String savedName = fileName;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(MainActivity.this,
+                                "Saved to Downloads: " + savedName, Toast.LENGTH_LONG).show();
+                            notifyJS("onNativeDownloadComplete", savedName);
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(MainActivity.this,
+                                "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            notifyJS("onNativeDownloadError", String.valueOf(e.getMessage()));
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void saveToDownloads(String fileName, String mime, byte[] bytes) throws Exception {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Android 10+: write through MediaStore (no storage permission needed).
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Downloads.MIME_TYPE, mime);
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            Uri uri = getContentResolver().insert(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IllegalStateException("Could not create file");
+            OutputStream out = getContentResolver().openOutputStream(uri);
+            if (out == null) throw new IllegalStateException("Could not open file");
+            out.write(bytes);
+            out.close();
+        } else {
+            File dir = Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS);
+            if (!dir.exists()) dir.mkdirs();
+            File outFile = new File(dir, fileName);
             FileOutputStream fos = new FileOutputStream(outFile);
             fos.write(bytes);
             fos.close();
-
-            android.media.MediaScannerConnection.scanFile(MainActivity.this, new String[]{outFile.getAbsolutePath()}, new String[]{mime}, null);
-
-            Toast.makeText(MainActivity.this, "Saved to Downloads: " + fileName, Toast.LENGTH_LONG).show();
-            notifyJS("onNativeDownloadComplete", fileName);
-        } catch (Exception e) {
-            Toast.makeText(MainActivity.this, "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            notifyJS("onNativeDownloadError", e.getMessage());
+            android.media.MediaScannerConnection.scanFile(this,
+                new String[]{outFile.getAbsolutePath()}, new String[]{mime}, null);
         }
     }
 
-    private void convertBlobAndDownload(final String blobUrl) {
-        String js = "(function(){" +
-            "fetch('" + blobUrl + "').then(r => r.blob()).then(b => {" +
-            "  const reader = new FileReader();" +
-            "  reader.onloadend = () => { window.AndroidDownload.download(reader.result, 'cybertools.png'); };" +
-            "  reader.readAsDataURL(b);" +
-            "});})();";
-        webView.evaluateJavascript(js, null);
+    private void convertBlobAndDownload(final String blobUrl, final String preferredName) {
+        final String safeName = safeFileName(preferredName, "cybertools-download.png")
+            .replace("'", "\\'");
+        final String js = "(function(){"
+            + "fetch('" + blobUrl + "').then(function(r){return r.blob();}).then(function(b){"
+            + "  var reader = new FileReader();"
+            + "  reader.onloadend = function(){"
+            + "    window.AndroidDownload.download(reader.result, '" + safeName + "');"
+            + "  };"
+            + "  reader.readAsDataURL(b);"
+            + "}).catch(function(e){"
+            + "  if (window.onNativeDownloadError) window.onNativeDownloadError(String(e));"
+            + "});})();";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) webView.evaluateJavascript(js, null);
+            }
+        });
     }
 
     private void notifyJS(String method, String arg) {
-        final String safeArg = arg.replace("'", "\\'");
-        final String js = "if(typeof window." + method + " === 'function'){ window." + method + "('" + safeArg + "'); }";
-        webView.post(() -> webView.evaluateJavascript(js, null));
+        if (webView == null) return;
+        final String safeArg = String.valueOf(arg).replace("\\", "\\\\").replace("'", "\\'");
+        final String js = "if(typeof window." + method + " === 'function'){ window."
+            + method + "('" + safeArg + "'); }";
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                webView.evaluateJavascript(js, null);
+            }
+        });
     }
 
+    /* ---------------- JS bridges ---------------- */
+
     public class NativeDownloadBridge {
-        Context context; WebView webView;
-        NativeDownloadBridge(Context c, WebView w) { this.context = c; this.webView = w; }
+        Context context;
+        WebView webView;
+
+        NativeDownloadBridge(Context c, WebView w) {
+            this.context = c;
+            this.webView = w;
+        }
+
         @JavascriptInterface
-        public void download(String url, String filename) {
+        public void download(final String url, final String filename) {
             if (url == null) return;
-            if (url.startsWith("data:")) handleDataUrl(url);
-            else handleHttpDownload(url, "", "", "application/octet-stream");
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (url.startsWith("data:")) {
+                        handleDataUrl(url, filename);
+                    } else if (url.startsWith("blob:")) {
+                        convertBlobAndDownload(url, filename);
+                    } else {
+                        handleHttpDownload(url, "", "", "application/octet-stream", filename);
+                    }
+                }
+            });
         }
     }
 
     public class ClipboardBridge {
         Context context;
-        ClipboardBridge(Context c) { this.context = c; }
-        
+
+        ClipboardBridge(Context c) {
+            this.context = c;
+        }
+
         @JavascriptInterface
-        public void copy(String text) {
-            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-            ClipData clip = ClipData.newPlainText("Copied Text", text);
-            if (clipboard != null) clipboard.setPrimaryClip(clip);
+        public void copy(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    ClipboardManager clipboard = (ClipboardManager)
+                        context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText("Copied Text", text == null ? "" : text));
+                        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
         }
 
         @JavascriptInterface
         public String paste() {
-            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null && clipboard.hasPrimaryClip()) {
+            ClipboardManager clipboard = (ClipboardManager)
+                context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null && clipboard.hasPrimaryClip()
+                    && clipboard.getPrimaryClip() != null
+                    && clipboard.getPrimaryClip().getItemCount() > 0) {
                 ClipData.Item item = clipboard.getPrimaryClip().getItemAt(0);
                 if (item != null && item.getText() != null) {
                     return item.getText().toString();
@@ -291,12 +526,21 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /* ---------------- Back button ---------------- */
+
     @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
+            // From a tool page, Back returns to the app home screen.
             webView.goBack();
-        } else {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastBackPress < 2000) {
             super.onBackPressed();
+        } else {
+            lastBackPress = now;
+            Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show();
         }
     }
-            }
+}
