@@ -8,12 +8,15 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -22,6 +25,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.ActionMode;
 import android.view.Menu;
@@ -66,6 +70,8 @@ public class MainActivity extends BridgeActivity {
     private PermissionRequest pendingPermissionRequest;
     private ValueCallback<Uri[]> filePathCallback;
     private long lastBackPress = 0;
+    private long updateDownloadId = -1;
+    private BroadcastReceiver updateReceiver;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -604,6 +610,19 @@ public class MainActivity extends BridgeActivity {
             this.webView = w;
         }
 
+        /* App update: download the APK inside the app (never opens a
+           GitHub page), show system progress, then open the installer. */
+        @JavascriptInterface
+        public void downloadApk(final String url) {
+            if (url == null || url.isEmpty()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    startUpdateDownload(url);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void download(final String url, final String filename) {
             if (url == null) return;
@@ -619,6 +638,132 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             });
+        }
+    }
+
+    /* ---------------- App update download + install ---------------- */
+
+    private void startUpdateDownload(String url) {
+        try {
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setTitle("Cyber Tools Update");
+            request.setDescription("Downloading the new Cyber Tools version...");
+            request.setNotificationVisibility(
+                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS, "CyberTools.apk");
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) throw new IllegalStateException("Download service unavailable");
+            updateDownloadId = dm.enqueue(request);
+            Toast.makeText(this, "Downloading update...", Toast.LENGTH_SHORT).show();
+            notifyJS("__ctUpdateState", "downloading");
+            registerUpdateReceiver();
+            watchUpdateProgress();
+        } catch (Exception e) {
+            Toast.makeText(this, "Update download failed: " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+            notifyJS("__ctUpdateState", "error");
+        }
+    }
+
+    private void registerUpdateReceiver() {
+        if (updateReceiver != null) return;
+        updateReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id != updateDownloadId) return;
+                openUpdateInstaller();
+            }
+        };
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(updateReceiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                registerReceiver(updateReceiver, filter);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /* Poll DownloadManager and report % to the update popup. */
+    private void watchUpdateProgress() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                DownloadManager dm =
+                    (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) return;
+                boolean done = false;
+                while (!done) {
+                    Cursor c = null;
+                    try {
+                        c = dm.query(new DownloadManager.Query()
+                            .setFilterById(updateDownloadId));
+                        if (c != null && c.moveToFirst()) {
+                            int status = c.getInt(c.getColumnIndexOrThrow(
+                                DownloadManager.COLUMN_STATUS));
+                            long soFar = c.getLong(c.getColumnIndexOrThrow(
+                                DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                            long total = c.getLong(c.getColumnIndexOrThrow(
+                                DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            if (total > 0) {
+                                notifyJS("__ctUpdateProgress",
+                                    String.valueOf((int) (soFar * 100 / total)));
+                            }
+                            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                                notifyJS("__ctUpdateProgress", "100");
+                                done = true;
+                            } else if (status == DownloadManager.STATUS_FAILED) {
+                                notifyJS("__ctUpdateState", "error");
+                                done = true;
+                            }
+                        } else {
+                            done = true;
+                        }
+                    } catch (Exception e) {
+                        done = true;
+                    } finally {
+                        if (c != null) c.close();
+                    }
+                    if (!done) {
+                        try { Thread.sleep(700); } catch (InterruptedException e) { return; }
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private void openUpdateInstaller() {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Uri apkUri = dm != null ? dm.getUriForDownloadedFile(updateDownloadId) : null;
+            if (apkUri == null) throw new IllegalStateException("Downloaded file not found");
+            notifyJS("__ctUpdateState", "complete");
+            if (Build.VERSION.SDK_INT >= 26
+                    && !getPackageManager().canRequestPackageInstalls()) {
+                Toast.makeText(this,
+                    "Download complete. Allow installing apps from Cyber Tools, "
+                        + "then tap the download notification to install.",
+                    Toast.LENGTH_LONG).show();
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(settings);
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Exception e) {
+            Toast.makeText(this,
+                "Download complete. Tap the download notification to install.",
+                Toast.LENGTH_LONG).show();
+            notifyJS("__ctUpdateState", "complete");
         }
     }
 
