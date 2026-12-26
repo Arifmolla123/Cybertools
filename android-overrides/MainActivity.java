@@ -4,6 +4,10 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -154,6 +158,10 @@ public class MainActivity extends BridgeActivity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             needed.add(Manifest.permission.RECORD_AUDIO);
         }
+        if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
         if (!needed.isEmpty()) {
             requestPermissions(needed.toArray(new String[0]), REQ_PERMISSIONS);
         }
@@ -206,6 +214,8 @@ public class MainActivity extends BridgeActivity {
         // Native bridges available to every page in this WebView.
         webView.addJavascriptInterface(new NativeDownloadBridge(this, webView), "AndroidDownload");
         webView.addJavascriptInterface(new ClipboardBridge(this), "AndroidClipboard");
+        webView.addJavascriptInterface(new NotifyBridge(this), "AndroidNotify");
+        createNotificationChannel();
 
         webView.setWebChromeClient(new WebChromeClient() {
 
@@ -512,6 +522,78 @@ public class MainActivity extends BridgeActivity {
     }
 
     /* ---------------- JS bridges ---------------- */
+
+
+    /* ---------------- System notifications ---------------- */
+
+    private static final String NOTIF_CHANNEL_ID = "cyber_tools";
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            NotificationChannel channel = new NotificationChannel(
+                NOTIF_CHANNEL_ID, "Cyber Tools", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("New tools, VIP and app updates");
+            channel.enableVibration(true);
+            channel.setShowBadge(true);
+            nm.createNotificationChannel(channel);
+        } catch (Exception ignored) {
+        }
+    }
+
+    public class NotifyBridge {
+        private final Context context;
+        NotifyBridge(Context context) { this.context = context; }
+
+        @JavascriptInterface
+        public void show(final String title, final String message, final String type) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        NotificationManager nm = (NotificationManager)
+                            context.getSystemService(Context.NOTIFICATION_SERVICE);
+                        if (nm == null) return;
+                        Intent intent = new Intent(context, MainActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            piFlags |= PendingIntent.FLAG_IMMUTABLE;
+                        }
+                        PendingIntent pending = PendingIntent.getActivity(
+                            context, 0, intent, piFlags);
+                        boolean gold = "vip".equals(type) || "offer".equals(type);
+                        int icon = context.getApplicationInfo().icon;
+                        if (icon == 0) icon = android.R.drawable.ic_dialog_info;
+                        Notification.Builder builder;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            builder = new Notification.Builder(context, NOTIF_CHANNEL_ID);
+                        } else {
+                            builder = new Notification.Builder(context);
+                        }
+                        builder.setSmallIcon(icon)
+                            .setContentTitle(title == null || title.isEmpty() ? "Cyber Tools" : title)
+                            .setContentText(message == null ? "" : message)
+                            .setStyle(new Notification.BigTextStyle()
+                                .bigText(message == null ? "" : message))
+                            .setContentIntent(pending)
+                            .setAutoCancel(true)
+                            .setColor(Color.parseColor(gold ? "#FFD700" : "#00FF41"));
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                            builder.setPriority(Notification.PRIORITY_HIGH)
+                                .setDefaults(Notification.DEFAULT_ALL);
+                        }
+                        int id = (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
+                        nm.notify(id, builder.build());
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+    }
 
     public class NativeDownloadBridge {
         Context context;
