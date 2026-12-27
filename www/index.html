@@ -350,6 +350,15 @@
     }
     body.ct-scrolling .tool-card::before{animation-play-state:paused !important;opacity:0 !important}
   }
+
+  /* v6 soft scan: light, slow, low opacity (Arif: too intense) */
+  .tool-card.ct-inview::before,body.lite .tool-card.ct-inview::before{
+    background:linear-gradient(105deg,transparent 30%,rgba(0,255,65,.16) 50%,transparent 70%) !important;
+    animation:ctScanBright 5.5s ease-in-out infinite !important;
+    animation-duration:5.5s !important;opacity:.55 !important}
+  .tool-card:nth-child(3n+2)::before{animation-delay:-1.8s !important}
+  .tool-card:nth-child(3n)::before{animation-delay:-3.6s !important}
+  body.ct-scrolling .tool-card::before{animation-play-state:paused !important;opacity:0 !important}
 </style>
 <script src="dialog.js"></script></head>
 <body>

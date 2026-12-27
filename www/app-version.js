@@ -14,7 +14,7 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
     "https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk";
   var DB_URL = (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG.databaseURL) ||
     "https://admin-panel-1946a-default-rtdb.firebaseio.com/";
-  var shownCode = 0, forceActive = false, checking = false;
+  var shownCode = 0, forceActive = false, checking = false, laterCode = 0;
   try {
     if (window.AndroidNotify && AndroidNotify.setVersionCode) {
       AndroidNotify.setVersionCode(APP_VERSION_CODE);
@@ -189,7 +189,7 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
     };
     var later = document.getElementById("ctUpdateLater");
     if (later) later.onclick = function () {
-      ssSet("ct_update_later_code", code);
+      laterCode = code;
       shownCode = 0;
       overlay.remove();
     };
@@ -206,7 +206,7 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
         if (!upd) return manual ? "uptodate" : "none";
         var code = Number(upd.latestCode) || 0;
         if (code <= APP_VERSION_CODE) return "uptodate";
-        if (!manual && upd.force !== true && ssGet("ct_update_later_code") === String(code)) return "later";
+        if (!manual && upd.force !== true && laterCode === code) return "later";
         showPopup(upd);
         return "update";
       })
@@ -216,8 +216,19 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
      the popup when a newer version exists, even if Later was tapped. */
   window.ctCheckUpdate = function () { return checkUpdate(true); };
 
+  // Consistent on every app open / home arrival: check now, again
+  // shortly after load (network may not be ready at first paint),
+  // on pageshow (back/forward restore, e.g. Admin -> Back to Home),
+  // on focus and when the app becomes visible again. "Later" is
+  // in-memory only, so reopening the app shows it again; a forced
+  // update is never suppressed. If installed code >= Admin code,
+  // checkUpdate returns "uptodate" and no popup appears anywhere.
   checkUpdate();
+  setTimeout(checkUpdate, 1500);
+  setTimeout(checkUpdate, 4000);
   setInterval(checkUpdate, 60000);
+  window.addEventListener("pageshow", function () { checkUpdate(); });
+  window.addEventListener("focus", function () { checkUpdate(); });
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) checkUpdate();
   });

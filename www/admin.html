@@ -406,7 +406,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       $("fPopular").checked = t.popular === true;
       $("fVipType").value = t.vip === true ? "vip" : "normal";
       $("formTitle").textContent = "EDIT TOOL"; $("saveBtn").textContent = "Update Tool";
-      $("cancelEditBtn").classList.remove("hidden"); window.scrollTo(0,0);
+      $("cancelEditBtn").classList.remove("hidden"); $("vuNew").scrollIntoView({behavior:"smooth",block:"center"});
     } else if (act === "toggle-active") {
       saveEntry(t, { active: t.active === false },
         t.active === false ? "Tool is now showing in the app" : "Tool hidden from the app");
@@ -825,6 +825,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       return '<div class="vu-row">' + head + '<div class="vu-body">' +
         '<div class="pnote">' + st.txt + ' \u00b7 expiry ' + (r.expiry ? new Date(r.expiry).toLocaleDateString() : "-") +
         ' \u00b7 ' + (st.days > 0 ? st.days + ' days left' : 'no days left') +
+        '<br><span style="color:#ffb300">Key is hidden for security (only a hash is saved). It is shown only when created. Lost it? Tap New Key.</span>' +
         '<br>Device: ' + escHtml(r.deviceModel || (r.deviceId ? "bound" : "not logged in yet")) +
         (r.lastLoginAt ? ' \u00b7 first login ' + new Date(r.lastLoginAt).toLocaleDateString() : '') + '</div>' +
         '<div class="actions">' +
@@ -873,7 +874,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
             $("vuNewKey").value = "Username: " + (r.username || k) + "  Key: " + key;
             $("vuNew").classList.remove("hidden");
             $("vuStatus").textContent = "New key generated. Copy and send to customer.";
-            window.scrollTo(0,0);
+            $("vuNew").scrollIntoView({behavior:"smooth",block:"center"});
           }).catch(function(){toast("Failed");});
         }
       };
@@ -910,7 +911,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       }).then(function () {
         $("vuNewKey").value = "Username: " + username + "  Key: " + key;
         $("vuNew").classList.remove("hidden");
-        $("vuStatus").textContent = "VIP user created. Copy username + key and send to customer.";
+        $("vuStatus").textContent = "VIP user created. Copy username + key and send to customer. Key will not be shown again."; $("vuNew").scrollIntoView({behavior:"smooth",block:"center"});
       });
     }).catch(function () { $("vuStatus").textContent = "Failed. Check rules/internet."; });
   };
