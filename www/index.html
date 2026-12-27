@@ -28,13 +28,13 @@
   .cat-box {
     min-width: 90px; background: var(--card); padding: 15px;
     border-radius: 15px; text-align: center; cursor: pointer;
-    border: 1px solid rgba(0, 229, 255, 0.25);
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.1);
+    border: 1px solid rgba(0, 255, 65, 0.25);
+    box-shadow: 0 0 12px rgba(0, 255, 65, 0.1);
     transition: all 0.3s ease-in-out;
   }
   .cat-box:hover, .cat-box:active {
-    border-color: #00e5ff;
-    box-shadow: 0 0 20px rgba(0, 229, 255, 0.45);
+    border-color: #00ff41;
+    box-shadow: 0 0 20px rgba(0, 255, 65, 0.45);
     transform: translateY(-3px);
   }
   .cat-box i { color: var(--accent); font-size: 1.5rem; margin-bottom: 8px; display: block; }
@@ -208,7 +208,7 @@
   ::selection{background:#00c853;color:#000}
   input,textarea{caret-color:#00ff41}
   .splash-img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,65,.7);box-shadow:0 0 22px rgba(0,255,65,.55)}
-  /* colorful cards, cheap: transform/opacity only, shared keyframes */
+  /* all-green cards like before, cheap: transform/opacity only, shared keyframes */
   .tool-card{animation:fadeInUp .45s ease-out both;box-shadow:0 0 10px rgba(0,255,65,.14);transition:transform .15s ease,border-color .15s ease;content-visibility:auto;contain-intrinsic-size:auto 125px}
   .tool-card::before{display:block;left:0;width:55%;opacity:0;transform:translateX(-130%) skewX(-25deg);animation:ctScan 3.2s ease-in-out infinite;will-change:transform,opacity}
   @keyframes ctScan{0%,55%{transform:translateX(-130%) skewX(-25deg);opacity:0}65%{opacity:1}85%,100%{transform:translateX(260%) skewX(-25deg);opacity:0}}
@@ -216,13 +216,8 @@
   .tool-card:nth-child(3n)::before{animation-delay:2.2s}
   .tool-card .tool-icon{animation:ctIconPulse 2.4s ease-in-out infinite}
   @keyframes ctIconPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
-  .tool-card:nth-child(4n+1) .tool-icon{color:#00ff41}
-  .tool-card:nth-child(4n+2) .tool-icon{color:#00e5ff}
-  .tool-card:nth-child(4n+3) .tool-icon{color:#ffea00}
-  .tool-card:nth-child(4n) .tool-icon{color:#ff4dff}
-  .tool-card:nth-child(4n+2){border-color:rgba(0,229,255,.35)}
-  .tool-card:nth-child(4n+3){border-color:rgba(255,234,0,.30)}
-  .tool-card:nth-child(4n){border-color:rgba(255,77,255,.30)}
+  .tool-card .tool-icon{color:#00ff41;border:1px solid rgba(0,255,65,.35);box-shadow:0 0 12px rgba(0,255,65,.22)}
+  .tool-card{border-color:rgba(0,255,65,.30)}
   .tool-card.ct-offscreen::before,.tool-card.ct-offscreen .tool-icon{animation-play-state:paused}
   body.lite .tool-card::before,body.lite .tool-card .tool-icon{animation:none}
   .tool-card:hover{box-shadow:0 0 14px rgba(0,255,65,.25);transform:none}
