@@ -56,6 +56,7 @@ body.lite .bg-glow i,body.lite .bg-glow b{animation:none}
 #halfScreenVideoBox{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:85%;max-width:340px;height:60vh;background:#000;border:2px solid rgba(0,230,118,.55);z-index:9999;border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.8);overflow:hidden}
 .close-video-btn{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;border:1px solid var(--border);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer;z-index:10}
 #halfScreenVideoBox video{width:100%;height:100%;object-fit:contain;background:#000}
+#videoError{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font-size:.95rem;line-height:1.6;background:#000;z-index:5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:360px){.skills{grid-template-columns:1fr}.card{padding:22px 13px 18px}}
 </style>
@@ -69,7 +70,7 @@ body.lite .bg-glow i,body.lite .bg-glow b{animation:none}
 <button class="modal-btn btn-yes" onclick="startAttitudeVideo()"><i class="fas fa-play"></i> Yes</button>
 <button class="modal-btn btn-no" onclick="closeCyberPopup()"><i class="fas fa-times"></i> No</button>
 </div></div>
-<div id="halfScreenVideoBox"><div class="close-video-btn" onclick="terminateVideoAction()">X</div><video id="attitudeVideo" playsinline></video></div>
+<div id="halfScreenVideoBox"><div class="close-video-btn" onclick="terminateVideoAction()">X</div><div id="videoError">Video could not load.<br>Please check your internet connection and try again.</div><video id="attitudeVideo" playsinline></video></div>
 <div class="container">
 <div class="header"><a href="index.html" aria-label="Back"><i class="fas fa-chevron-left"></i></a><h2 id="devTitle">DEVELOPER <span>INFO</span></h2></div>
 <div class="card">
@@ -96,14 +97,18 @@ var lite=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2)||(nav
 if(lite)document.body.classList.add('lite');
 setTimeout(function(){document.querySelectorAll('.bar i').forEach(function(b){b.style.width=b.dataset.w;});},350);
 })();
-const cyberPopup=document.getElementById('cyberPopup'),videoBox=document.getElementById('halfScreenVideoBox'),attitudeVideo=document.getElementById('attitudeVideo');
-const videoPlaylist=["video/attitude.mp4","video/attitude1.mp4"];
+const cyberPopup=document.getElementById('cyberPopup'),videoBox=document.getElementById('halfScreenVideoBox'),attitudeVideo=document.getElementById('attitudeVideo'),videoError=document.getElementById('videoError');
+const videoPlaylist=["https://arifmolla123.github.io/Cybertools/video/attitude.mp4","https://arifmolla123.github.io/Cybertools/video/attitude1.mp4"];
 window.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{cyberPopup.style.display='block';},2000);});
 function closeCyberPopup(){cyberPopup.style.display='none';}
+function showVideoError(){videoError.style.display='flex';}
 function startAttitudeVideo(){cyberPopup.style.display='none';let i=localStorage.getItem('lastVideoIndex');
- i=(i===null)?0:(parseInt(i)+1)%videoPlaylist.length;attitudeVideo.src=videoPlaylist[i];localStorage.setItem('lastVideoIndex',i);
- videoBox.style.display='block';attitudeVideo.play().catch(e=>console.log('Play interrupted: ',e));}
+ i=(i===null)?0:(parseInt(i)+1)%videoPlaylist.length;videoError.style.display='none';attitudeVideo.src=videoPlaylist[i];localStorage.setItem('lastVideoIndex',i);
+ videoBox.style.display='block';
+ if(!navigator.onLine){showVideoError();return;}
+ attitudeVideo.play().catch(e=>{console.log('Play interrupted: ',e);showVideoError();});}
 function terminateVideoAction(){attitudeVideo.pause();videoBox.style.display='none';}
+attitudeVideo.onerror=showVideoError;
 attitudeVideo.onended=terminateVideoAction;
 let devClickCount=0,devClickTimer;
 document.getElementById('secretAdminTrigger').addEventListener('click',function(){devClickCount++;clearTimeout(devClickTimer);
