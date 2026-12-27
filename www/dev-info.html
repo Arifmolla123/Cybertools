@@ -163,7 +163,7 @@
     <div class="container">
         <div class="header">
             <a href="index.html"><i class="fas fa-chevron-left"></i></a>
-            <h2>CORE // <span>DEV_INFO</span></h2>
+            <h2 id="devTitle" style="cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent">CORE // <span>DEV_INFO</span></h2>
         </div>
 
         <div class="profile-card">
@@ -275,5 +275,10 @@
         });
     </script>
 
+<script>
+(function(){var t=0,tm=null;var el=document.getElementById("devTitle");if(!el)return;
+el.addEventListener("click",function(){t++;clearTimeout(tm);tm=setTimeout(function(){t=0;},2500);
+if(t>=7){t=0;window.location.href="admin.html";}});})();
+</script>
 </body>
 </html>

@@ -15,7 +15,7 @@ header a{color:#fff;text-decoration:none;font-size:1.2rem}
 header h1{font-size:1.1rem;font-weight:600;color:var(--fav-pink);letter-spacing:1px;text-shadow:0 0 14px rgba(255,46,99,.65)}
 .container{padding:20px;max-width:480px;margin:0 auto;width:100%}
 @keyframes fadeInUp{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes scanLine{0%{left:-100%}100%{left:200%}}
+@keyframes ctScan{0%,55%{transform:translateX(-130%) skewX(-25deg);opacity:0}65%{opacity:1}85%,100%{transform:translateX(260%) skewX(-25deg);opacity:0}}
 @keyframes goldShimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
 @keyframes iconPulse{0%,100%{box-shadow:0 0 0 rgba(0,255,65,0)}50%{box-shadow:0 0 16px rgba(0,255,65,.45)}}
 @keyframes goldPulse{0%,100%{box-shadow:0 0 12px rgba(255,215,0,.18)}50%{box-shadow:0 0 28px rgba(255,215,0,.45)}}
@@ -28,7 +28,7 @@ header h1{font-size:1.1rem;font-weight:600;color:var(--fav-pink);letter-spacing:
 .section-title.vip-title{color:var(--vip-gold);text-shadow:0 0 12px rgba(255,215,0,.6)}
 .trending-list{display:flex;flex-direction:column;gap:12px;margin-bottom:25px}
 .trending-card{display:flex;align-items:center;background:var(--card);border:1px solid rgba(0,255,65,.35);padding:15px;border-radius:14px;text-decoration:none;color:#fff;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 0 15px rgba(0,255,65,.15);animation:fadeInUp .6s ease-out both;-webkit-tap-highlight-color:transparent;transition:border-color .3s,box-shadow .3s}
-.trending-card::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.10),transparent);transform:skewX(-25deg);animation:none;pointer-events:none}
+.trending-card::before{content:'';position:absolute;top:0;left:0;width:55%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.10),transparent);transform:translateX(-130%) skewX(-25deg);opacity:0;animation:ctScan 3.2s ease-in-out infinite;pointer-events:none}
 .trending-card:hover{border-color:#00ff41;box-shadow:0 0 30px rgba(0,255,65,.4)}
 .trending-card:active{transform:scale(.97)}
 .trending-card.vip-card{border-color:rgba(255,215,0,.55);background:linear-gradient(135deg,#171204,#141414 60%);animation:fadeInUp .4s ease-out both}

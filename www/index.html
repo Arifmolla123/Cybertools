@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Cyber Tools - Home</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
@@ -10,7 +10,7 @@
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
   body { background-color: #000; color: #fff; overflow-x: hidden; padding-bottom: 80px; }
 
-  header { display: flex; justify-content: space-between; padding: 15px 20px; align-items: center; position: sticky; top: 0; background: #000; z-index: 100; }
+  header { display: flex; justify-content: space-between; padding: 10px 20px 8px; margin-top: 0; border: none; box-shadow: none; align-items: center; position: sticky; top: 0; background: #000; z-index: 100; }
   .logo { color: var(--accent); font-weight: bold; letter-spacing: 2px; }
   .icon-btn { font-size: 1.2rem; cursor: pointer; color: #fff; }
 
@@ -208,8 +208,23 @@
   ::selection{background:#00c853;color:#000}
   input,textarea{caret-color:#00ff41}
   .splash-img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,65,.7);box-shadow:0 0 22px rgba(0,255,65,.55)}
-  .tool-card{animation:none;box-shadow:0 0 8px rgba(0,255,65,.10);transition:transform .15s ease,border-color .15s ease;content-visibility:auto;contain-intrinsic-size:auto 125px}
-  .tool-card::before{display:none}
+  /* colorful cards, cheap: transform/opacity only, shared keyframes */
+  .tool-card{animation:fadeInUp .45s ease-out both;box-shadow:0 0 10px rgba(0,255,65,.14);transition:transform .15s ease,border-color .15s ease;content-visibility:auto;contain-intrinsic-size:auto 125px}
+  .tool-card::before{display:block;left:0;width:55%;opacity:0;transform:translateX(-130%) skewX(-25deg);animation:ctScan 3.2s ease-in-out infinite;will-change:transform,opacity}
+  @keyframes ctScan{0%,55%{transform:translateX(-130%) skewX(-25deg);opacity:0}65%{opacity:1}85%,100%{transform:translateX(260%) skewX(-25deg);opacity:0}}
+  .tool-card:nth-child(3n+2)::before{animation-delay:1.1s}
+  .tool-card:nth-child(3n)::before{animation-delay:2.2s}
+  .tool-card .tool-icon{animation:ctIconPulse 2.4s ease-in-out infinite}
+  @keyframes ctIconPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+  .tool-card:nth-child(4n+1) .tool-icon{color:#00ff41}
+  .tool-card:nth-child(4n+2) .tool-icon{color:#00e5ff}
+  .tool-card:nth-child(4n+3) .tool-icon{color:#ffea00}
+  .tool-card:nth-child(4n) .tool-icon{color:#ff4dff}
+  .tool-card:nth-child(4n+2){border-color:rgba(0,229,255,.35)}
+  .tool-card:nth-child(4n+3){border-color:rgba(255,234,0,.30)}
+  .tool-card:nth-child(4n){border-color:rgba(255,77,255,.30)}
+  .tool-card.ct-offscreen::before,.tool-card.ct-offscreen .tool-icon{animation-play-state:paused}
+  body.lite .tool-card::before,body.lite .tool-card .tool-icon{animation:none}
   .tool-card:hover{box-shadow:0 0 14px rgba(0,255,65,.25);transform:none}
   .cat-box{box-shadow:none;transition:border-color .15s ease}
   .cat-box:hover,.cat-box:active{box-shadow:none;transform:none}
@@ -291,7 +306,7 @@
   <div style="position: relative;">
     <i class="fas fa-ellipsis-v icon-btn" id="dots-btn"></i>
     <div class="dots-menu" id="dots-content">
-      <a href="dev-info.html"><i class="fas fa-user-ninja"></i> Developer info</a>
+      <a href="dev-info.html" id="devInfoLink"><i class="fas fa-user-ninja"></i> Developer info</a>
       <a href="join-channel.html"><i class="fas fa-users"></i> Join Now</a>
       <a href="settings.html"><i class="fas fa-cog"></i> Settings</a>
       <a href="chat.html" id="chatBtn">
@@ -709,6 +724,33 @@ window.__ctSafeIcon = function (i) {
     tapTimer = setTimeout(function () { taps = 0; }, 2500);
     if (taps >= 7) { taps = 0; window.location.href = "admin.html"; }
   });
+  // Developer info: 7 quick taps opens admin; a normal tap still
+  // opens Developer info after a short pause.
+  var devLink = document.getElementById("devInfoLink");
+  if (devLink) {
+    var devTaps = 0, devTimer = null;
+    devLink.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      devTaps++; clearTimeout(devTimer);
+      if (devTaps >= 7) { devTaps = 0; window.location.href = "admin.html"; return; }
+      devTimer = setTimeout(function () {
+        devTaps = 0; window.location.href = "dev-info.html";
+      }, 650);
+    });
+  }
+  // Pause card animation offscreen (smooth on low-end phones).
+  if ("IntersectionObserver" in window) {
+    var ctIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        en.target.classList.toggle("ct-offscreen", !en.isIntersecting);
+      });
+    }, { rootMargin: "120px" });
+    var ctWatch = function () {
+      document.querySelectorAll(".tool-card").forEach(function (c) { ctIO.observe(c); });
+    };
+    ctWatch();
+    new MutationObserver(ctWatch).observe(document.body, { childList: true, subtree: true });
+  }
   if (typeof firebase === "undefined") return;
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
