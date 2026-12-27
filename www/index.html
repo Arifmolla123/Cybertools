@@ -244,8 +244,32 @@
   .tool-card:hover::before{animation-duration:4.8s}
   body.lite .tool-card::before,body.lite .tool-card.ct-inview::before{animation:none;opacity:0}
   body.lite .tool-card{box-shadow:none}
+
+  /* ===== advanced drawer/menu/cards + visible scan, zero scroll cost v3 ===== */
+  .drawer{background:linear-gradient(160deg,rgba(0,60,25,.92),rgba(5,12,8,.97) 45%,#050505);border-right:1px solid rgba(0,255,65,.45);border-radius:0 24px 24px 0;box-shadow:18px 0 45px rgba(0,0,0,.75),inset -1px 0 0 rgba(0,255,65,.25);transform:translateX(-105%);left:0;transition:transform .28s ease;will-change:transform}
+  .drawer.open{transform:none}
+  .drawer #drawerAvatar{border:2px solid rgba(0,255,65,.75);box-shadow:0 0 18px rgba(0,255,65,.45)}
+  .drawer h4{letter-spacing:1px;text-shadow:0 0 12px rgba(0,255,65,.35)}
+  .drawer-menu li{margin-bottom:6px}
+  .drawer-menu li a{padding:13px 14px;border:1px solid rgba(0,255,65,.14);border-radius:14px;background:linear-gradient(90deg,rgba(0,255,65,.07),rgba(255,255,255,.02));font-weight:600}
+  .drawer-menu li a:active{background:rgba(0,255,65,.16);border-color:rgba(0,255,65,.55)}
+  .drawer-menu i{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(0,255,65,.10);border:1px solid rgba(0,255,65,.28);margin-right:13px}
+  .drawer-menu .fa-heart{color:#ff4d6d}.drawer-menu .fa-crown,.drawer-menu .fa-gem{color:gold}
+  .overlay{background:rgba(0,0,0,.62)}
+  .dots-menu{background:linear-gradient(160deg,rgba(0,55,24,.96),rgba(6,10,7,.98) 55%);border:1px solid rgba(0,255,65,.5);border-radius:18px;box-shadow:0 18px 45px rgba(0,0,0,.8),0 0 24px rgba(0,255,65,.18);padding:8px}
+  .dots-menu a{border:1px solid transparent;border-radius:12px;padding:11px 13px}
+  .dots-menu a:active,.dots-menu a:hover{background:rgba(0,255,65,.14);border-color:rgba(0,255,65,.4);padding-left:13px}
+  .dots-menu a i{width:32px;height:32px;flex:0 0 32px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(0,255,65,.10);border:1px solid rgba(0,255,65,.28)}
+  .tool-card{background:linear-gradient(160deg,rgba(0,255,65,.09),#141414 55%);border:1px solid rgba(0,255,65,.48);border-radius:17px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 18px rgba(0,255,65,.05)}
+  .tool-card::before{background:linear-gradient(90deg,transparent,rgba(0,255,65,.30),rgba(255,255,255,.16),transparent)}
+  .tool-card.ct-inview::before,body.lite .tool-card.ct-inview::before{animation:ctScan 2.9s ease-in-out infinite;will-change:transform,opacity}
+  .tool-card.ct-inview:nth-child(3n+2)::before{animation-delay:.95s}
+  .tool-card.ct-inview:nth-child(3n)::before{animation-delay:1.9s}
+  @keyframes ctScan{0%{transform:translateX(-140%) skewX(-25deg);opacity:0}18%{opacity:1}55%{transform:translateX(280%) skewX(-25deg);opacity:0}100%{transform:translateX(280%) skewX(-25deg);opacity:0}}
+  body.ct-scrolling .tool-card::before,body.ct-scrolling .tool-card .tool-icon{animation-play-state:paused !important}
+  body.lite .tool-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 </style>
-</head>
+<script src="dialog.js"></script></head>
 <body>
 
 <div id="splash" aria-hidden="true">
@@ -647,39 +671,39 @@ window.__ctSafeIcon = function (i) {
   window.submitModalKey = function () {
     var nameInput = document.getElementById("modalName").value.trim();
     var keyInput = document.getElementById("modalKey").value.trim();
-    if (!nameInput || !keyInput) { alert("দয়া করে নাম এবং Key দুটি পূরণ করুন!"); return; }
+    if (!nameInput || !keyInput) { ctAlert("দয়া করে নাম এবং Key দুটি পূরণ করুন!"); return; }
     if (window.vipLogin) {
-      window.vipLogin(null, nameInput, keyInput).then(function (r) {
-        if (r.ok) { alert("Access Granted! VIP valid until " + new Date(r.expiry).toLocaleDateString()); document.getElementById("vipModal").remove(); window.location.href = "vip-tools.html"; }
+      window.vipLogin(null, nameInput, keyInput).then(async function (r) {
+        if (r.ok) { await ctAlert("Access Granted! VIP valid until " + new Date(r.expiry).toLocaleDateString()); document.getElementById("vipModal").remove(); window.location.href = "vip-tools.html"; }
         else if (r.accountMissing) legacyVip();
-        else alert(r.error);
+        else ctAlert(r.error);
       });
       return;
     }
     legacyVip();
-    function legacyVip() {
+    async function legacyVip() {
     var secretWord = "ARIF_KING_786";
     var validKey = btoa(nameInput.toLowerCase() + secretWord).substring(0, 10).toUpperCase();
     if (keyInput.toUpperCase() === validKey) {
       localStorage.setItem("vip_status", "active");
       localStorage.setItem("vip_user", nameInput);
-      alert("Access Granted!");
+      await ctAlert("Access Granted!");
       document.getElementById("vipModal").remove();
       window.location.href = "vip-tools.html";
       return;
     }
     if (window.activateVipKey) {
-      window.activateVipKey(null, keyInput, nameInput).then(function (r) {
-        if (r.ok) { alert("Access Granted! VIP valid until " + new Date(r.expiry).toLocaleDateString()); document.getElementById("vipModal").remove(); window.location.href = "vip-tools.html"; }
-        else alert(r.error);
+      window.activateVipKey(null, keyInput, nameInput).then(async function (r) {
+        if (r.ok) { await ctAlert("Access Granted! VIP valid until " + new Date(r.expiry).toLocaleDateString()); document.getElementById("vipModal").remove(); window.location.href = "vip-tools.html"; }
+        else ctAlert(r.error);
       });
-    } else alert("Invalid Key!");
+    } else ctAlert("Invalid Key!");
     }
   };
 
-  window.checkVipTool = function (link) {
+  window.checkVipTool = async function (link) {
     if (localStorage.getItem("vip_status") === "active") window.location.href = link;
-    else { alert("Premium tool. Unlock VIP first."); window.checkVipAccess(); }
+    else { await ctAlert("Premium tool. Unlock VIP first."); window.checkVipAccess(); }
   };
 
   // ---- Share ----
@@ -698,7 +722,7 @@ window.__ctSafeIcon = function (i) {
       '<a href="https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text) + '" target="_blank" style="background:#0088cc;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:white;text-decoration:none;"><i class="fab fa-telegram-plane"></i></a>' +
       '</div>' +
       '<input type="text" value="' + link + '" readonly style="width:100%;padding:8px;background:#000;border:1px solid #444;border-radius:8px;color:#fff;text-align:center;margin-bottom:8px;">' +
-      '<button onclick="navigator.clipboard.writeText(\'' + link + '\');alert(\'Copied!\')" style="background:#444;border:none;padding:6px 14px;border-radius:20px;color:#fff;cursor:pointer;"><i class="fas fa-copy"></i> Copy</button><br>' +
+      '<button onclick="navigator.clipboard.writeText(\'' + link + '\');ctAlert(\'Copied!\')" style="background:#444;border:none;padding:6px 14px;border-radius:20px;color:#fff;cursor:pointer;"><i class="fas fa-copy"></i> Copy</button><br>' +
       '<button onclick="document.getElementById(\'shareModal\').remove()" style="background:none;border:none;color:#aaa;margin-top:12px;cursor:pointer;">Close</button>' +
       '</div>';
     document.body.appendChild(modal);
@@ -746,6 +770,14 @@ window.__ctSafeIcon = function (i) {
       }, 650);
     });
   }
+
+  // Pause ALL card animations while scrolling; resume 200ms after scroll ends.
+  var ctScrollTimer=null;
+  window.addEventListener("scroll",function(){
+    if(!document.body.classList.contains("ct-scrolling"))document.body.classList.add("ct-scrolling");
+    clearTimeout(ctScrollTimer);
+    ctScrollTimer=setTimeout(function(){document.body.classList.remove("ct-scrolling");},200);
+  },{passive:true});
   // Green scan runs only on cards actually on screen (smooth scroll).
   if ("IntersectionObserver" in window) {
     var ctIO = new IntersectionObserver(function (entries) {
