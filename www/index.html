@@ -231,6 +231,19 @@
   .cat-scroll{-webkit-overflow-scrolling:touch;scrollbar-width:none}
   body.lite *,body.lite *::before,body.lite *::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition:none !important}
   @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+  /* ===== smooth scroll v2 (2026-12-27): green scan, low cost ===== */
+  body{touch-action:pan-y;overscroll-behavior-y:contain}
+  .tool-card{animation:none;box-shadow:0 0 6px rgba(0,255,65,.10);contain:layout paint style;content-visibility:auto;contain-intrinsic-size:auto 125px;transition:none}
+  .tool-card::before{animation:none;opacity:0;will-change:auto}
+  .tool-card.ct-inview::before{animation:ctScan 4.8s ease-in-out infinite;will-change:transform,opacity}
+  .tool-card.ct-inview:nth-child(3n+2)::before{animation-delay:1.6s}
+  .tool-card.ct-inview:nth-child(3n)::before{animation-delay:3.2s}
+  .tool-card .tool-icon{animation:none;box-shadow:0 0 8px rgba(0,255,65,.18)}
+  .tool-card:hover,.tool-card:active{box-shadow:0 0 8px rgba(0,255,65,.18);transform:none}
+  .tool-card:hover::before{animation-duration:4.8s}
+  body.lite .tool-card::before,body.lite .tool-card.ct-inview::before{animation:none;opacity:0}
+  body.lite .tool-card{box-shadow:none}
 </style>
 </head>
 <body>
@@ -401,7 +414,7 @@ window.__ctSafeIcon = function (i) {
   "use strict";
   try {
     if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-        (navigator.deviceMemory && navigator.deviceMemory <= 2)) document.body.classList.add("lite");
+        (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.connection && navigator.connection.saveData)) document.body.classList.add("lite");
   } catch (e) {}
 
   var catListEl = document.getElementById("categoryList");
@@ -733,18 +746,26 @@ window.__ctSafeIcon = function (i) {
       }, 650);
     });
   }
-  // Pause card animation offscreen (smooth on low-end phones).
+  // Green scan runs only on cards actually on screen (smooth scroll).
   if ("IntersectionObserver" in window) {
     var ctIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        en.target.classList.toggle("ct-offscreen", !en.isIntersecting);
+        en.target.classList.toggle("ct-inview", en.isIntersecting);
       });
-    }, { rootMargin: "120px" });
+    }, { rootMargin: "40px" });
+    var ctSeen = new WeakSet();
     var ctWatch = function () {
-      document.querySelectorAll(".tool-card").forEach(function (c) { ctIO.observe(c); });
+      document.querySelectorAll(".tool-card").forEach(function (c) {
+        if (!ctSeen.has(c)) { ctSeen.add(c); ctIO.observe(c); }
+      });
     };
     ctWatch();
-    new MutationObserver(ctWatch).observe(document.body, { childList: true, subtree: true });
+    ["toolList","favList"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) new MutationObserver(ctWatch).observe(el, { childList: true });
+    });
+  } else {
+    document.querySelectorAll(".tool-card").forEach(function(c){c.classList.add("ct-inview");});
   }
   if (typeof firebase === "undefined") return;
   try {

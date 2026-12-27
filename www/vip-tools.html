@@ -237,6 +237,26 @@ header h1{color:#ffd700;text-shadow:0 0 14px rgba(255,215,0,.75);letter-spacing:
 .empty-vip p{color:#aaa;font-size:.78rem}
 .nav-btn.vip-nav{color:#ffd700;text-shadow:0 0 12px rgba(255,215,0,.8)}
 ::selection{background:#00c853;color:#000}html{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#00ff41}
+
+/* ===== VIP big square cards + gold scan, smooth (2026-12-27) ===== */
+body{touch-action:pan-y;overscroll-behavior-y:contain}
+.trending-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.trending-card{flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:150px;aspect-ratio:1/1.08;padding:18px 10px 14px;border-radius:15px;animation:none;box-shadow:0 0 8px rgba(255,215,0,.14);contain:layout paint style;content-visibility:auto;contain-intrinsic-size:auto 160px;transition:none}
+.trending-card::before{animation:none;opacity:0;will-change:auto;background:linear-gradient(90deg,transparent,rgba(255,215,0,.16),transparent)}
+.trending-card.ct-inview::before{animation:ctScan 4.8s ease-in-out infinite;will-change:transform,opacity}
+.trending-card.ct-inview:nth-child(3n+2)::before{animation-delay:1.6s}
+.trending-card.ct-inview:nth-child(3n)::before{animation-delay:3.2s}
+.trending-card:hover,.trending-card:active{transform:none;box-shadow:0 0 10px rgba(255,215,0,.22)}
+.trending-card:hover::before{animation-duration:4.8s}
+.trending-card .icon-box{width:50px;height:50px;margin:0 auto 10px;font-size:1.35rem;color:#ffd700;border-color:rgba(255,215,0,.5);box-shadow:0 0 10px rgba(255,215,0,.25)}
+.tool-info{flex:none;width:100%}
+.tool-info h3{justify-content:center;flex-wrap:wrap;font-size:.85rem;line-height:1.25}
+.tool-info p{font-size:.68rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lock-icon,.arrow-right{position:absolute;top:10px;left:10px}
+.vip-badge{animation:none}
+body.lite .trending-card::before,body.lite .trending-card.ct-inview::before{animation:none;opacity:0}
+body.lite .crown-wrap .ring,body.lite .crown-wrap i,body.lite .hero-status i{animation:none}
+body.lite .trending-card{box-shadow:none}
 </style>
 </head>
 <body>
@@ -331,5 +351,10 @@ render(remote);},function(){});})();
 </script>
 <script src="notifications.js"></script>
 <script src="app-version.js"></script><script src="vip-key.js"></script>
+<script>
+(function(){try{if((navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.connection&&navigator.connection.saveData))document.body.classList.add("lite");}catch(e){}
+if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){en.target.classList.toggle("ct-inview",en.isIntersecting);});},{rootMargin:"40px"});var seen=new WeakSet();var watch=function(){document.querySelectorAll(".trending-card").forEach(function(c){if(!seen.has(c)){seen.add(c);io.observe(c);}});};watch();var el=document.getElementById("popularSections");if(el)new MutationObserver(watch).observe(el,{childList:true,subtree:true});}
+else{document.querySelectorAll(".trending-card").forEach(function(c){c.classList.add("ct-inview");});}})();
+</script>
 </body>
 </html>
