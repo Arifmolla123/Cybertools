@@ -21,6 +21,13 @@
         <item name="actionModeStyle">@style/CyberActionMode</item>
         <item name="actionBarPopupTheme">@style/CyberPopup</item>
     </style>
+    <!-- Capacitor splash/launch theme referenced by AndroidManifest.
+         Black background (no drawable dependency, so it can never
+         fail resource linking if splash assets were not generated). -->
+    <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+        <item name="android:background">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
     <style name="CyberActionMode" parent="Widget.AppCompat.ActionMode">
         <item name="android:background">#ffffff</item>
         <item name="android:textColorPrimary">#212121</item>
