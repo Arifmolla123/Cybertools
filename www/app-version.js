@@ -47,7 +47,8 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
     "background:linear-gradient(180deg,transparent,rgba(0,255,65,.14),transparent);animation:ctUpScan 2.6s linear infinite}" +
     "@keyframes ctUpScan{to{transform:translateY(560px)}}" +
     ".ctup-rocket{width:96px;height:96px;margin:0 auto 20px;position:relative;display:flex;align-items:center;justify-content:center}" +
-    ".ctup-rocket i{font-size:2.6rem;color:#00ff41;text-shadow:0 0 26px rgba(0,255,65,.95);animation:ctUpFloat 1.8s ease-in-out infinite}" +
+    ".ctup-rocket img{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;" +
+    "border:2px solid rgba(0,255,65,.75);box-shadow:0 0 26px rgba(0,255,65,.65);animation:ctUpFloat 1.8s ease-in-out infinite}" +
     "@keyframes ctUpFloat{0%,100%{transform:translateY(4px) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}" +
     ".ctup-ring{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(0,255,65,.55);animation:ctUpSpin 9s linear infinite}" +
     ".ctup-ring.r2{inset:9px;border-color:rgba(0,190,255,.5);animation-direction:reverse;animation-duration:6s}" +
@@ -117,7 +118,7 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
     overlay.innerHTML =
       '<div class="ctup-card" role="alertdialog" aria-modal="true" aria-label="Update Available">' +
       '<div class="ctup-rocket"><span class="ctup-ring"></span><span class="ctup-ring r2"></span>' +
-      '<i class="fas fa-rocket"></i></div>' +
+      '<img src="assets/logo.png" alt="Cyber Tools" onerror="this.onerror=null;this.src=\'icon.png\';"></div>' +
       "<h2>Update Available</h2>" +
       '<span class="ctup-ver">NEW VERSION ' + esc(version) + "</span>" +
       '<p class="ctup-msg">' + esc(message) + "</p>" +
