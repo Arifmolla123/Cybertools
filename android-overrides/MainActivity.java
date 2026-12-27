@@ -412,6 +412,10 @@ public class MainActivity extends BridgeActivity {
             + "      + '*::selection{background:#00c853 !important;color:#000 !important;}'"
             + "      + 'input::selection,textarea::selection,[contenteditable]::selection{background:#00c853 !important;color:#000 !important;}'"
             + "      + 'input,textarea{caret-color:#00c853 !important;}'"
+            // Native <select> dialog rendered black with invisible options:
+            // force light colour scheme + white options in every page/tool.
+            + "      + 'select{color-scheme:light !important;}'"
+            + "      + 'select option{background:#ffffff !important;color:#000000 !important;}'"
             + "      + 'html{-webkit-tap-highlight-color:transparent;}';"
             + "    (document.head || document.documentElement).appendChild(st); } catch(e) {}"
             // Clipboard: route navigator.clipboard to the native bridge.
