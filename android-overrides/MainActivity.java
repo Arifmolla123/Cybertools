@@ -243,6 +243,14 @@ public class MainActivity extends BridgeActivity {
     // so nothing renders black-on-black.
     @Override
     public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) {
+        // WebView's FLOATING selection toolbar ignores the app theme on
+        // many phones (black box, black text -- Arif's screenshots).
+        // Force the PRIMARY action-mode toolbar instead: it uses our
+        // CyberActionMode style (white background, dark text/icons),
+        // so Paste/Copy/Select all are always readable.
+        if (type == ActionMode.TYPE_FLOATING) {
+            return super.onWindowStartingActionMode(callback, ActionMode.TYPE_PRIMARY);
+        }
         return super.onWindowStartingActionMode(callback, type);
     }
 
