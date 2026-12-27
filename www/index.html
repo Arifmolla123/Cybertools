@@ -268,6 +268,88 @@
   @keyframes ctScan{0%{transform:translateX(-140%) skewX(-25deg);opacity:0}18%{opacity:1}55%{transform:translateX(280%) skewX(-25deg);opacity:0}100%{transform:translateX(280%) skewX(-25deg);opacity:0}}
   body.ct-scrolling .tool-card::before,body.ct-scrolling .tool-card .tool-icon{animation-play-state:paused !important}
   body.lite .tool-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+
+  /* ===== scroll stutter fix v4 (2026-12-27) =====
+     content-visibility/contain made low-end WebView recalc card
+     heights mid-scroll (jumps + duplicated/overlapping paint).
+     Cards now have one fixed height and plain paint; the green
+     scan is transform-only, visible when idle, off while scrolling. */
+  html,body{-webkit-overflow-scrolling:touch}
+  .tool-list{transform:translateZ(0)}
+  .tool-card{
+    content-visibility:visible;
+    contain:none;
+    contain-intrinsic-size:none;
+    height:132px;
+    min-height:132px;
+    max-height:132px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+    transition:none;
+    animation:none;
+  }
+  .tool-card .tool-icon{flex:0 0 45px;box-shadow:none;animation:none}
+  .tool-card h4{max-height:2.2em;overflow:hidden}
+  .tool-card p{max-height:2.4em;overflow:hidden}
+  .tool-card::before{will-change:auto}
+  .tool-card.ct-inview::before{will-change:transform}
+  body.lite .tool-card.ct-inview::before{
+    animation:ctScan 2.9s ease-in-out infinite !important;
+    animation-iteration-count:infinite !important;
+  }
+  body.ct-scrolling .tool-card::before,
+  body.ct-scrolling .tool-card.ct-inview::before{
+    animation:none !important;
+    opacity:0;
+    will-change:auto;
+  }
+  .dots-menu,.drawer{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .tool-card:hover,.tool-card:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+
+  /* ===== green scan v5 (2026-12-27): bright sweep, always visible =====
+     Fixes: body.lite * animation-duration .01s, reduced-motion
+     animation:none, and faint .30 gradient were killing/hiding it. */
+  .tool-card{position:relative;overflow:hidden;isolation:isolate}
+  .tool-card::before{
+    content:"" !important;
+    display:block !important;
+    position:absolute !important;
+    top:-12% !important;bottom:-12% !important;left:0 !important;
+    width:58% !important;height:auto !important;
+    z-index:1 !important;pointer-events:none !important;
+    background:linear-gradient(90deg,transparent,rgba(0,255,65,.42) 32%,rgba(190,255,210,.62) 50%,rgba(0,255,65,.42) 68%,transparent) !important;
+    opacity:0;
+    transform:translateX(-170%) skewX(-25deg);
+    animation:ctScanBright 3s ease-in-out infinite !important;
+    animation-duration:3s !important;
+    animation-iteration-count:infinite !important;
+    animation-play-state:running !important;
+    will-change:transform,opacity;
+  }
+  .tool-card:nth-child(3n+2)::before{animation-delay:-1s !important}
+  .tool-card:nth-child(3n)::before{animation-delay:-2s !important}
+  @keyframes ctScanBright{
+    0%{transform:translateX(-170%) skewX(-25deg);opacity:0}
+    12%{opacity:1}
+    58%{transform:translateX(290%) skewX(-25deg);opacity:1}
+    68%,100%{transform:translateX(290%) skewX(-25deg);opacity:0}
+  }
+  .tool-card>*:not(.fav-btn):not(.vip-badge){position:relative;z-index:2}
+  .tool-card>.fav-btn,.tool-card>.vip-badge{z-index:3}
+  .tool-card.ct-offscreen::before{animation-play-state:paused !important;will-change:auto}
+  body.ct-scrolling .tool-card::before,
+  body.ct-scrolling .tool-card.ct-inview::before{
+    animation-play-state:paused !important;
+    opacity:0 !important;
+    will-change:auto;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .tool-card::before{
+      animation:ctScanBright 3s ease-in-out infinite !important;
+      animation-duration:3s !important;
+      animation-iteration-count:infinite !important;
+    }
+    body.ct-scrolling .tool-card::before{animation-play-state:paused !important;opacity:0 !important}
+  }
 </style>
 <script src="dialog.js"></script></head>
 <body>
@@ -782,7 +864,7 @@ window.__ctSafeIcon = function (i) {
   if ("IntersectionObserver" in window) {
     var ctIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        en.target.classList.toggle("ct-inview", en.isIntersecting);
+        en.target.classList.toggle("ct-inview", en.isIntersecting); en.target.classList.toggle("ct-offscreen", !en.isIntersecting);
       });
     }, { rootMargin: "40px" });
     var ctSeen = new WeakSet();
