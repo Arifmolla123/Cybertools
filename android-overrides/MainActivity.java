@@ -45,6 +45,8 @@ import android.webkit.WebView;
 import android.widget.Toast;
 
 import com.getcapacitor.BridgeActivity;
+
+import androidx.appcompat.app.AppCompatDelegate;
 import com.getcapacitor.BridgeWebViewClient;
 
 import java.io.File;
@@ -82,6 +84,12 @@ public class MainActivity extends BridgeActivity {
         // as a black box with black, unreadable Paste/Copy text. A light
         // AppCompat theme makes that toolbar white with dark text/icons.
         try {
+            // Force LIGHT mode: Capacitor's splash theme is DayNight, so on
+            // phones in dark mode the paste/copy floating toolbar rendered
+            // black (and dark-tinted icons were black-on-black). Night mode
+            // OFF + light theme makes that toolbar white, text/icons dark,
+            // in every page and every bundled tool.
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
             setTheme(androidx.appcompat.R.style.Theme_AppCompat_Light_NoActionBar);
         } catch (Exception ignored) {
         }
@@ -94,6 +102,10 @@ public class MainActivity extends BridgeActivity {
         }
         hideSystemUI();
         requestRuntimePermissions();
+        // Background notification check (app closed/background): about
+        // every 15 minutes the phone checks Firebase for new tools,
+        // announcements and app updates and posts a system notification.
+        NotificationCheckReceiver.schedule(this);
 
         this.bridge.getWebView().post(new Runnable() {
             @Override
@@ -349,8 +361,10 @@ public class MainActivity extends BridgeActivity {
             // with a visible selection highlight. Never block contextmenu.
             + "  try { var st = document.createElement('style');"
             + "    st.textContent = 'input,textarea,[contenteditable]{-webkit-user-select:text !important;user-select:text !important;}'"
-            + "      + '::selection{background:#00c853;color:#000;}'"
-            + "      + 'input::selection,textarea::selection{background:#00c853;color:#000;}';"
+            + "      + '*::selection{background:#00c853 !important;color:#000 !important;}'"
+            + "      + 'input::selection,textarea::selection,[contenteditable]::selection{background:#00c853 !important;color:#000 !important;}'"
+            + "      + 'input,textarea{caret-color:#00c853 !important;}'"
+            + "      + 'html{-webkit-tap-highlight-color:transparent;}';"
             + "    (document.head || document.documentElement).appendChild(st); } catch(e) {}"
             // Clipboard: route navigator.clipboard to the native bridge.
             + "  if (typeof window.AndroidClipboard !== 'undefined') {"
@@ -552,6 +566,36 @@ public class MainActivity extends BridgeActivity {
     public class NotifyBridge {
         private final Context context;
         NotifyBridge(Context context) { this.context = context; }
+
+        private void putPref(String key, boolean value) {
+            try {
+                context.getSharedPreferences(NotificationCheckReceiver.PREFS,
+                    Context.MODE_PRIVATE).edit().putBoolean(key, value).apply();
+            } catch (Exception ignored) {}
+        }
+
+        /** General notifications switch, synced from the web UI so the
+            background checker obeys it outside the app too. */
+        @JavascriptInterface
+        public void setGeneralEnabled(boolean on) {
+            putPref("general_enabled", on);
+            if (on) NotificationCheckReceiver.schedule(context);
+        }
+
+        @JavascriptInterface
+        public void setChatEnabled(boolean on) { putPref("chat_enabled", on); }
+
+        @JavascriptInterface
+        public void setVipActive(boolean on) { putPref("vip_active", on); }
+
+        @JavascriptInterface
+        public void setVersionCode(int code) {
+            try {
+                context.getSharedPreferences(NotificationCheckReceiver.PREFS,
+                    Context.MODE_PRIVATE).edit()
+                    .putInt("app_version_code", code).apply();
+            } catch (Exception ignored) {}
+        }
 
         @JavascriptInterface
         public void show(final String title, final String message, final String type) {
