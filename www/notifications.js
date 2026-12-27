@@ -33,11 +33,27 @@
       return !exp || Date.now() < new Date(exp).getTime();
     } catch (e) { return false; }
   }
-  function localNotifs() { return lsGet("ct_local_notifs", []); }
+  /* Chat messages are phone/system notifications only. They must never
+     enter the bell panel, badge, toast, or either bell localStorage store.
+     Older builds saved some chat entries there, so identify and purge
+     those legacy entries whenever the stores are read. */
+  function isChatNotif(n) {
+    if (!n) return false;
+    return n.type === "chat" ||
+      String(n.icon || "").indexOf("fa-comments") !== -1 ||
+      String(n.id || "").indexOf("chat-") === 0;
+  }
+  function cleanBellStore(key, list) {
+    var clean = (Array.isArray(list) ? list : []).filter(function (n) {
+      return n && n.id && n.title && !isChatNotif(n);
+    });
+    if (Array.isArray(list) && clean.length !== list.length) lsSet(key, clean);
+    return clean;
+  }
+  function localNotifs() { return cleanBellStore("ct_local_notifs", lsGet("ct_local_notifs", [])); }
   function readIds() { return lsGet("ct_notif_read", []); }
   function storedNotifs() {
-    var list = lsGet("ct_notifications", []);
-    return Array.isArray(list) ? list.filter(function (n) { return n && n.id && n.title; }) : [];
+    return cleanBellStore("ct_notifications", lsGet("ct_notifications", []));
   }
   /* Merge freshly fetched notifications into localStorage: deduplicated by
      id (fresh copy wins), newest first, capped at the latest 100. Read /
@@ -45,7 +61,9 @@
   function mergeStored(fetched) {
     var byId = {};
     storedNotifs().forEach(function (n) { byId[n.id] = n; });
-    (fetched || []).forEach(function (n) { if (n && n.id && n.title) byId[n.id] = n; });
+    (fetched || []).forEach(function (n) {
+      if (n && n.id && n.title && !isChatNotif(n)) byId[n.id] = n;
+    });
     var merged = Object.keys(byId).map(function (k) { return byId[k]; })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })
       .slice(0, 100);
@@ -66,8 +84,11 @@
   }
   function allNotifs() {
     var vip = isVip();
-    return remote.filter(function (n) { return n.target !== "vip" || vip; })
+    return remote.filter(function (n) {
+        return !isChatNotif(n) && (n.target !== "vip" || vip);
+      })
       .concat(localNotifs())
+      .filter(function (n) { return !isChatNotif(n); })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })
       .slice(0, 100);
   }
@@ -163,7 +184,7 @@
     '<b>Notifications<small id="ctGeneralNotifState">On - new tools and offers will notify you</small></b>' +
     '<span class="ctnp-switch"></span></div>' +
     '<div class="ctnp-chatrow" id="ctChatNotifRow"><i class="fas fa-comments"></i>' +
-    '<b>Chat notifications<small id="ctChatNotifState">On - new chat messages will notify you</small></b>' +
+    '<b>Chat notifications<small id="ctChatNotifState">On - phone notification only, not in the bell</small></b>' +
     '<span class="ctnp-switch"></span></div>' +
     '<div class="ctnp-list" id="ctNotifList"></div>';
   var toastEl = document.createElement("div"); toastEl.id = "ctNotifToast";
@@ -244,7 +265,12 @@
 
   /* Local notification (this device only): VIP unlocked, expiry reminder. */
   window.ctNotifyLocal = function (type, title, message, systemToo) {
-    if (type === "chat" && !chatNotifOn()) return;
+    if (type === "chat") {
+      /* System/phone notification only: no bell store, badge, panel,
+         ring animation, or in-app toast for chat messages. */
+      if (chatNotifOn() && systemToo !== false) systemNotify(title, message, "chat");
+      return;
+    }
     var list = localNotifs();
     list.unshift({
       id: "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
@@ -279,7 +305,7 @@
         }
         var fetched = Object.keys(val).map(function (k) {
           var o = { id: k }; for (var p in val[k]) o[p] = val[k][p]; return o;
-        }).filter(function (n) { return n.title; })
+        }).filter(function (n) { return n.title && !isChatNotif(n); })
           .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
         /* Save to localStorage first, then auto-clear >1 day Firebase copies. */
         remote = mergeStored(fetched);
@@ -352,7 +378,7 @@
     var on = chatNotifOn();
     row.classList.toggle("off", !on);
     document.getElementById("ctChatNotifState").textContent = on
-      ? "On - new chat messages will notify you"
+      ? "On - phone notification only, not in the bell"
       : "Off - chat messages will stay silent";
   }
   function renderGeneralRow() {
@@ -385,7 +411,6 @@
       : f.booleanValue != null ? f.booleanValue : null;
   }
   function checkChat() {
-    if (!chatNotifOn()) return;
     if (/chat\.html$/.test(location.pathname)) return; /* chat page is live */
     fetch(CHAT_REST).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (val) {
@@ -402,6 +427,14 @@
         var newest = msgs[msgs.length - 1];
         if (!last) { /* first run: baseline only, never flood history */
           lsSet("ct_chat_last_notified", { id: newest.id, ts: newest.ts });
+          return;
+        }
+        if (!chatNotifOn()) {
+          /* OFF means nothing now and no old-message flood when turned
+             back on: silently advance the shared marker. */
+          if (newest.ts > (last.ts || 0)) {
+            lsSet("ct_chat_last_notified", { id: newest.id, ts: newest.ts });
+          }
           return;
         }
         var myId = null;

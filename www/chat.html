@@ -47,7 +47,7 @@ button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:430px){.profile-badge span{display:none}.title h2{font-size:.92rem}.notif-toggle span{display:none}}
 ::selection{background:#00c853;color:#000}html{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#00ff41}
 </style>
-</head>
+<script src="dialog.js"></script></head>
 <body>
 <div class="chat-container">
   <div class="chat-header">
@@ -139,7 +139,7 @@ toggleEl.addEventListener('click', () => {
   try { if (window.AndroidNotify && AndroidNotify.setChatEnabled) AndroidNotify.setChatEnabled(chatNotifOn()); } catch (e) {}
   renderToggle();
   if (window.ctToastNotif) ctToastNotif(chatNotifOn() ? 'Chat notifications ON' : 'Chat notifications OFF',
-    chatNotifOn() ? 'You will be notified about new chat messages.' : 'New chat messages will not notify you.', 'announcement');
+    chatNotifOn() ? 'Phone notification only. Chat messages will not go to the bell.' : 'New chat messages will not notify you.', 'announcement');
 });
 renderToggle();
 
@@ -178,29 +178,23 @@ if (cachedMessages.length) renderMessages(cachedMessages);
 const pageOpenAt = Date.now();
 let firstSnapshot = true;
 function notifyChat(msg){
-  if (!chatNotifOn()) return;
   const preview = String(msg.text || '').slice(0, 90);
   const title = '💬 ' + (msg.senderName || 'Cyber Tools Chat');
-  /* Shared dedupe with the background checker in notifications.js */
+  /* Shared dedupe with the checker in notifications.js. Advance the
+     marker even when notifications are OFF or the message is already
+     being read, so it can never appear later in the bell or as a
+     delayed phone notification. */
   try {
     const last = JSON.parse(localStorage.getItem('ct_chat_last_notified') || 'null');
     if (last && msg.id && last.id === msg.id) return;
     localStorage.setItem('ct_chat_last_notified', JSON.stringify({id: msg.id || null, ts: msg.timestamp || Date.now()}));
   } catch(e){}
   const readingHere = !document.hidden && autoScroll;
-  if (window.ctNotifyLocal) {
-    /* Bell entry always; toast + phone notification only when the user is
-       not already looking at the bottom of the chat. */
-    if (readingHere) {
-      const list = JSON.parse(localStorage.getItem('ct_local_notifs') || '[]');
-      list.unshift({id:'chat-'+(msg.id||Date.now()), type:'announcement', title:title, message:preview,
-        icon:'fas fa-comments', createdAt:Date.now(), target:'all'});
-      localStorage.setItem('ct_local_notifs', JSON.stringify(list.slice(0,20)));
-    } else {
-      ctNotifyLocal('announcement', title, preview, true);
-    }
-  } else if (!readingHere && window.AndroidNotify && AndroidNotify.show) {
-    AndroidNotify.show(title, preview, 'announcement');
+  /* Chat = phone/system notification only (type "chat" also makes
+     tapping it open this chat page). Never bell panel/badge/toast,
+     and nothing at all when the chat toggle is OFF. */
+  if (chatNotifOn() && !readingHere && window.AndroidNotify && AndroidNotify.show) {
+    AndroidNotify.show(title, preview, 'chat');
   }
   if (!autoScroll && !document.hidden) newMsgBtn.style.display = 'block';
 }
@@ -234,7 +228,7 @@ onSnapshot(q, (snapshot) => {
 async function sendMessage(){
   const currentName = localStorage.getItem('user_profile_name');
   const currentPhoto = localStorage.getItem('user_profile_image') || DEFAULT_PHOTO;
-  if (!currentName || currentName.trim() === "") { alert("Please set your profile first!"); return; }
+  if (!currentName || currentName.trim() === "") { ctAlert("Please set your profile first!"); return; }
   const text = msgInput.value.trim();
   if (text === "") return;
   sendBtn.disabled = true;
@@ -247,7 +241,7 @@ async function sendMessage(){
     msgInput.value = ""; autoScroll = true; msgInput.focus(); scrollToBottom();
   } catch (error) {
     console.error("Send failed:", error);
-    alert("Failed to send: " + error.message);
+    ctAlert("Failed to send: " + error.message);
   } finally { sendBtn.disabled = false; }
 }
 sendBtn.onclick = sendMessage;

@@ -47,7 +47,7 @@ a.row{text-decoration:none;color:#fff}
 .footer{text-align:center;color:#55665a;font-size:.72rem;letter-spacing:1.5px;margin-top:22px;text-transform:uppercase}
 .footer i{color:var(--accent)}
 </style>
-</head>
+<script src="dialog.js"></script></head>
 <body>
 
 <div class="header">
@@ -158,7 +158,7 @@ a.row{text-decoration:none;color:#fff}
       ? "On - new tools, offers and updates will notify you"
       : "Off - they will only collect in the bell panel";
     $("chatState").textContent = chatOn()
-      ? "On - new chat messages will notify you"
+      ? "On - phone notification only, not in the bell"
       : "Off - chat messages will stay silent";
   }
   $("generalSwitch").onclick = function () {
