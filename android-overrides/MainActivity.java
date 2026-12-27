@@ -15,6 +15,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.ActivityNotFoundException;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -43,6 +44,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -58,6 +60,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Cyber Tools app shell.
@@ -333,6 +336,7 @@ public class MainActivity extends BridgeActivity {
         webView.addJavascriptInterface(new NativeDownloadBridge(this, webView), "AndroidDownload");
         webView.addJavascriptInterface(new ClipboardBridge(this), "AndroidClipboard");
         webView.addJavascriptInterface(new NotifyBridge(this), "AndroidNotify");
+        webView.addJavascriptInterface(new ExternalLinkBridge(this), "AndroidExternal");
         createNotificationChannel();
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -357,6 +361,32 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
                 if (pendingPermissionRequest == request) pendingPermissionRequest = null;
+            }
+
+            // target="_blank" / window.open(): social & payment links go
+            // to the real WhatsApp/YouTube/payment app; internal pages
+            // stay in this WebView.
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog,
+                    boolean isUserGesture, android.os.Message resultMsg) {
+                WebView popup = new WebView(MainActivity.this);
+                popup.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                        Uri uri = req.getUrl();
+                        if (isExternalUri(uri)) {
+                            openExternalUri(uri);
+                        } else if (webView != null) {
+                            webView.loadUrl(uri.toString());
+                        }
+                        return true;
+                    }
+                });
+                WebView.WebViewTransport transport =
+                    (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(popup);
+                resultMsg.sendToTarget();
+                return true;
             }
 
             @Override
@@ -427,10 +457,17 @@ public class MainActivity extends BridgeActivity {
                 }
             }
 
-            // Every link opens inside the app, never in a browser.
+            // Internal pages/tools/Firebase stay inside the app.
+            // WhatsApp, YouTube, social and payment links open in
+            // their real app (or the browser as fallback).
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return false;
+                Uri uri = request.getUrl();
+                if (isExternalUri(uri)) {
+                    openExternalUri(uri);
+                    return true;
+                }
+                return super.shouldOverrideUrlLoading(view, request);
             }
         });
     }
@@ -488,14 +525,20 @@ public class MainActivity extends BridgeActivity {
             + "    catch(e) { try { navigator.clipboard = clip; } catch(e2) {} }"
             + "  }"
             // Downloads: data:/blob: links go to the native bridge.
-            + "  if (typeof window.AndroidDownload !== 'undefined') {"
+            + "  if (typeof window.AndroidDownload !== 'undefined' || typeof window.AndroidExternal !== 'undefined') {"
             + "    document.addEventListener('click', function(e) {"
             + "      var a = e.target.closest ? e.target.closest('a') : null;"
             + "      if (!a || !a.href) return;"
+            + "      var extHosts=['wa.me','whatsapp.com','youtube.com','youtu.be','t.me','telegram.me','facebook.com','fb.com','instagram.com','paypal.com','paypal.me','razorpay.com','stripe.com','pay.google.com','phonepe.com','paytm.com'];"
+            + "      var isExt=a.hasAttribute('data-external')||/^(upi|whatsapp|tg|tel|mailto|sms|intent|market):/i.test(a.href);"
+            + "      if(!isExt){try{var h=new URL(a.href).hostname.toLowerCase();for(var i=0;i<extHosts.length;i++){if(h===extHosts[i]||h.endsWith('.'+extHosts[i])){isExt=true;break;}}}catch(err){}}"
+            + "      if (isExt && typeof window.AndroidExternal !== 'undefined') {"
+            + "        e.preventDefault(); window.AndroidExternal.open(a.href); return;"
+            + "      }"
             + "      if (a.target === '_blank') a.target = '_self';"
             + "      if (a.href.startsWith('data:') || a.href.startsWith('blob:')) {"
             + "        e.preventDefault();"
-            + "        window.AndroidDownload.download(a.href, a.download || 'cybertools-download');"
+            + "        if (typeof window.AndroidDownload !== 'undefined') window.AndroidDownload.download(a.href, a.download || 'cybertools-download');"
             + "      }"
             + "    }, true);"
             + "  }"
@@ -1059,6 +1102,82 @@ public class MainActivity extends BridgeActivity {
                 }
             }
             return "";
+        }
+    }
+
+    /* ---------------- External links ---------------- */
+
+    // Hosts that must leave the WebView and open in their own app.
+    private static final String[] EXTERNAL_HOSTS = {
+        "wa.me", "whatsapp.com", "chat.whatsapp.com", "api.whatsapp.com",
+        "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+        "music.youtube.com", "t.me", "telegram.me", "telegram.org",
+        "facebook.com", "www.facebook.com", "m.facebook.com", "fb.com",
+        "instagram.com", "www.instagram.com",
+        "paypal.com", "www.paypal.com", "paypal.me",
+        "razorpay.com", "checkout.razorpay.com", "stripe.com",
+        "checkout.stripe.com", "pay.google.com", "phonepe.com",
+        "paytm.com", "secure.paytm.in"
+    };
+
+    static boolean isExternalUri(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme() == null ? ""
+            : uri.getScheme().toLowerCase(Locale.US);
+        // App schemes always belong to another app.
+        if (scheme.equals("upi") || scheme.equals("whatsapp")
+                || scheme.equals("tg") || scheme.equals("tel")
+                || scheme.equals("mailto") || scheme.equals("sms")
+                || scheme.equals("smsto") || scheme.equals("intent")
+                || scheme.equals("market")) {
+            return true;
+        }
+        if (!scheme.equals("http") && !scheme.equals("https")) return false;
+        String host = uri.getHost() == null ? ""
+            : uri.getHost().toLowerCase(Locale.US);
+        // GitHub release APK download stays with the in-app updater.
+        if (host.equals("github.com") || host.endsWith(".github.com")
+                || host.endsWith("githubusercontent.com")) {
+            return false;
+        }
+        for (String h : EXTERNAL_HOSTS) {
+            if (host.equals(h) || host.endsWith("." + h)) return true;
+        }
+        return false;
+    }
+
+    void openExternalUri(Uri uri) {
+        if (uri == null) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            // No app can handle it (e.g. no UPI app): say so plainly
+            // instead of loading a broken page inside the WebView.
+            Toast.makeText(this, "No app found to open this link",
+                Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open link", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    public class ExternalLinkBridge {
+        Context context;
+        ExternalLinkBridge(Context c) { this.context = c; }
+
+        @JavascriptInterface
+        public void open(final String url) {
+            if (url == null || url.trim().isEmpty()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        openExternalUri(Uri.parse(url.trim()));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
         }
     }
 
