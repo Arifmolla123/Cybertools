@@ -216,7 +216,7 @@ a.row{text-decoration:none;color:#fff}
   renderVip();
 
   /* ---- app version + update check ---- */
-  $("versionText").textContent = "Cyber Tools v" + (window.APP_VERSION || "1.0.0");
+  $("versionText").textContent = "Cyber Tools v" + (window.APP_VERSION || "1.0.0") + " (Code " + (window.APP_VERSION_CODE || 100) + ")";
   $("checkUpdateBtn").onclick = function () {
     var btn = this;
     btn.disabled = true;
