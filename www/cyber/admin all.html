@@ -301,13 +301,43 @@
     const STORAGE_KEY = 'cyberPanels';
     const LOGIN_KEY = 'cyberLoggedIn';
 
+    // ===== DEFAULT PANEL (already added, no manual adding needed) =====
+    const DEFAULT_PANELS = [
+        { id: 'default-cyber-tools-admin', name: 'Cyber Tools Admin', file: 'https://arifmolla123.github.io/Cybertools/www/admin.html', def: true }
+    ];
+    function panelKey(file) {
+        const k = String(file || '').trim().toLowerCase().replace(/%20/g, ' ');
+        if (k === 'admin.html' || k === './admin.html' || k === '/admin.html' ||
+            k === 'www/admin.html' || k === './www/admin.html' || k === '/www/admin.html' ||
+            k === 'https://arifmolla123.github.io/cybertools/admin.html') {
+            return 'https://arifmolla123.github.io/cybertools/www/admin.html';
+        }
+        return k;
+    }
+    function isDefaultPanel(panel) {
+        return !!panel && DEFAULT_PANELS.some(d => panelKey(d.file) === panelKey(panel.file));
+    }
+
     // ===== DATA =====
     function getPanels() {
-        const data = localStorage.getItem(STORAGE_KEY);
-        return data ? JSON.parse(data) : [];
+        let saved = [];
+        try {
+            const data = localStorage.getItem(STORAGE_KEY);
+            const parsed = data ? JSON.parse(data) : [];
+            if (Array.isArray(parsed)) saved = parsed;
+        } catch (e) { saved = []; }
+        const seen = new Set();
+        return DEFAULT_PANELS.concat(saved).filter(panel => {
+            const key = panelKey(panel && panel.file);
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
     }
     function savePanels(panels) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(panels));
+        // Default panel is seeded in code, so never store a copy of it.
+        const custom = (panels || []).filter(panel => panel && !panel.def && !isDefaultPanel(panel));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(custom));
     }
 
     // ===== LOGIN / LOGOUT =====
@@ -343,6 +373,10 @@
             return;
         }
         const panels = getPanels();
+        if (panels.some(panel => panelKey(panel.file) === panelKey(file))) {
+            alert('This panel is already added.');
+            return;
+        }
         panels.unshift({ id: Date.now(), name, file });
         savePanels(panels);
         renderCards();
@@ -353,6 +387,8 @@
 
     // ===== DELETE =====
     function deletePanel(id) {
+        const target = getPanels().find(p => p.id === id);
+        if (!target || target.def) return;
         if (!confirm('Are you sure you want to delete this panel?')) return;
         let panels = getPanels();
         panels = panels.filter(p => p.id !== id);
@@ -365,7 +401,7 @@
     function openEditModal(id) {
         const panels = getPanels();
         const p = panels.find(x => x.id === id);
-        if (!p) return;
+        if (!p || p.def) return;
         document.getElementById('editId').value = id;
         document.getElementById('editName').value = p.name;
         document.getElementById('editFile').value = p.file;
@@ -384,7 +420,11 @@
         }
         let panels = getPanels();
         const idx = panels.findIndex(x => x.id === id);
-        if (idx === -1) return;
+        if (idx === -1 || panels[idx].def) return;
+        if (panels.some((panel, i) => i !== idx && panelKey(panel.file) === panelKey(file))) {
+            alert('This panel is already added.');
+            return;
+        }
         panels[idx] = { ...panels[idx], name, file };
         savePanels(panels);
         renderCards();
@@ -425,12 +465,12 @@
             html += `
                 <div class="col-md-4 col-lg-3 panel-card-wrapper">
                     <div class="panel-card">
-                        <div class="card-title"><i class="fas fa-server"></i> ${escapeHtml(p.name)}</div>
+                        <div class="card-title"><i class="fas fa-server"></i> ${escapeHtml(p.name)}${p.def ? ' <span class="badge bg-success">Default</span>' : ''}</div>
                         <button onclick="window.location.href='${escapeHtml(p.file)}'" class="btn-go"><i class="fas fa-arrow-right"></i> Open Panel</button>
-                        <div class="mt-2 d-flex justify-content-center gap-2">
+                        ${p.def ? '' : `<div class="mt-2 d-flex justify-content-center gap-2">
                             <button onclick="openEditModal(${p.id})" class="btn-edit-cyber"><i class="fas fa-edit"></i> Edit</button>
                             <button onclick="deletePanel(${p.id})" class="btn-del-cyber"><i class="fas fa-trash"></i> Delete</button>
-                        </div>
+                        </div>`}
                     </div>
                 </div>
             `;
