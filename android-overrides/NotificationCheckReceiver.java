@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 
@@ -93,6 +94,7 @@ public class NotificationCheckReceiver extends BroadcastReceiver {
         SharedPreferences prefs =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean generalOn = prefs.getBoolean("general_enabled", true);
+        boolean chatOn = prefs.getBoolean("chat_enabled", true);
         boolean vipActive = prefs.getBoolean("vip_active", false);
         long lastSeen = prefs.getLong("last_seen_ts", 0L);
 
@@ -137,16 +139,27 @@ public class NotificationCheckReceiver extends BroadcastReceiver {
                         if ("vip".equals(it.target) && !vipActive) continue;
                         fresh.add(it);
                     }
-                    if (generalOn && !fresh.isEmpty()) {
-                        if (fresh.size() <= 3) {
-                            for (Item it : fresh) {
+                    if (!fresh.isEmpty()) {
+                        // Chat is governed only by the chat switch and is
+                        // a phone notification only; admin/tool/update
+                        // items are governed by the general switch.
+                        List<Item> visible = new ArrayList<>();
+                        for (Item it : fresh) {
+                            if ("chat".equals(it.type)) {
+                                if (chatOn) visible.add(it);
+                            } else if (generalOn) {
+                                visible.add(it);
+                            }
+                        }
+                        if (visible.size() <= 3) {
+                            for (Item it : visible) {
                                 show(context, it.title, it.message, it.type,
                                     (int) (it.createdAt % 100000) + 5000);
                             }
-                        } else {
-                            Item newest = fresh.get(fresh.size() - 1);
+                        } else if (!visible.isEmpty()) {
+                            Item newest = visible.get(visible.size() - 1);
                             show(context, "Cyber Tools",
-                                fresh.size() + " new updates. Latest: " + newest.title,
+                                visible.size() + " new updates. Latest: " + newest.title,
                                 newest.type, 5999);
                         }
                     }
@@ -223,6 +236,10 @@ public class NotificationCheckReceiver extends BroadcastReceiver {
             Intent intent = new Intent(context, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if ("chat".equals(type)) {
+                intent.putExtra("ct_open_page", "chat.html");
+                intent.setData(Uri.parse("cybertools://chat"));
+            }
             int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 piFlags |= PendingIntent.FLAG_IMMUTABLE;

@@ -78,6 +78,7 @@ public class MainActivity extends BridgeActivity {
     private long lastBackPress = 0;
     private long updateDownloadId = -1;
     private BroadcastReceiver updateReceiver;
+    private String pendingOpenPage = null;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -102,6 +103,7 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {
         }
         super.onCreate(savedInstanceState);
+        handleNotificationIntent(getIntent());
 
         // Black background so there is never a white flash.
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
@@ -184,6 +186,50 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemUI();
+    }
+
+    /* Chat system notifications carry ct_open_page=chat.html so tapping
+       one opens the chat, not just the app home. */
+    @Override
+    public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    private void handleNotificationIntent(Intent intent) {
+        try {
+            if (intent == null) return;
+            String page = intent.getStringExtra("ct_open_page");
+            if ("chat.html".equals(page)) {
+                pendingOpenPage = page;
+                intent.removeExtra("ct_open_page");
+                navigatePendingPage();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void navigatePendingPage() {
+        try {
+            if (pendingOpenPage == null) return;
+            WebView view = webView;
+            if (view == null && this.bridge != null) view = this.bridge.getWebView();
+            if (view == null) return;
+            String current = view.getUrl();
+            if (current != null && current.endsWith("/" + pendingOpenPage)) {
+                pendingOpenPage = null;
+                return;
+            }
+            if (current == null || current.isEmpty()) return; /* wait for first load */
+            Uri uri = Uri.parse(current);
+            if (uri.getScheme() == null || uri.getAuthority() == null) return;
+            String target = uri.getScheme() + "://" + uri.getAuthority()
+                + "/" + pendingOpenPage;
+            pendingOpenPage = null;
+            view.loadUrl(target);
+        } catch (Exception ignored) {
+        }
     }
 
     /* ------------- Text selection / paste toolbar ------------- */
@@ -278,6 +324,8 @@ public class MainActivity extends BridgeActivity {
         settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
 
+        navigatePendingPage();
+
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
@@ -370,6 +418,13 @@ public class MainActivity extends BridgeActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 injectWebScripts(view);
+                if (pendingOpenPage != null) {
+                    if (url != null && url.endsWith("/" + pendingOpenPage)) {
+                        pendingOpenPage = null;
+                    } else {
+                        navigatePendingPage();
+                    }
+                }
             }
 
             // Every link opens inside the app, never in a browser.
@@ -732,7 +787,10 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void setChatEnabled(boolean on) { putPref("chat_enabled", on); }
+        public void setChatEnabled(boolean on) {
+            putPref("chat_enabled", on);
+            if (on) NotificationCheckReceiver.schedule(context);
+        }
 
         @JavascriptInterface
         public void setVipActive(boolean on) { putPref("vip_active", on); }
@@ -758,12 +816,17 @@ public class MainActivity extends BridgeActivity {
                         Intent intent = new Intent(context, MainActivity.class);
                         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                             | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        boolean isChat = "chat".equals(type);
+                        if (isChat) {
+                            intent.putExtra("ct_open_page", "chat.html");
+                            intent.setData(Uri.parse("cybertools://chat"));
+                        }
                         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                             piFlags |= PendingIntent.FLAG_IMMUTABLE;
                         }
                         PendingIntent pending = PendingIntent.getActivity(
-                            context, 0, intent, piFlags);
+                            context, isChat ? 7102 : 0, intent, piFlags);
                         boolean gold = "vip".equals(type) || "offer".equals(type);
                         int icon = context.getApplicationInfo().icon;
                         if (icon == 0) icon = android.R.drawable.ic_dialog_info;
