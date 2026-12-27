@@ -202,6 +202,25 @@
   @keyframes splashScan{from{left:-50px}to{left:105%}}
   .splash-text{position:relative;margin-top:14px;color:#00ff41;font-family:monospace;font-size:13px;letter-spacing:3px}
   .splash-pct{color:#fff}
+
+  /* ===== perf + selection fix (2026-12-27) ===== */
+  html{-webkit-tap-highlight-color:transparent}
+  ::selection{background:#00c853;color:#000}
+  input,textarea{caret-color:#00ff41}
+  .splash-img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,65,.7);box-shadow:0 0 22px rgba(0,255,65,.55)}
+  .tool-card{animation:none;box-shadow:0 0 8px rgba(0,255,65,.10);transition:transform .15s ease,border-color .15s ease;content-visibility:auto;contain-intrinsic-size:auto 125px}
+  .tool-card::before{display:none}
+  .tool-card:hover{box-shadow:0 0 14px rgba(0,255,65,.25);transform:none}
+  .cat-box{box-shadow:none;transition:border-color .15s ease}
+  .cat-box:hover,.cat-box:active{box-shadow:none;transform:none}
+  .dots-menu{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0a0a0a}
+  #splash::before{animation:none}
+  .splash-ring,.splash-ring2{filter:none}
+  .splash-logo{animation:splashRise .5s ease-out both}
+  header{will-change:auto}
+  .cat-scroll{-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  body.lite *,body.lite *::before,body.lite *::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition:none !important}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
@@ -209,7 +228,7 @@
 <div id="splash" aria-hidden="true">
   <div class="splash-ring-wrap">
     <div class="splash-ring"></div><div class="splash-ring splash-ring2"></div><div class="splash-ring splash-ring3"></div>
-    <i class="fas fa-terminal splash-icon"></i>
+    <img class="splash-img" src="assets/logo.png" alt="Cyber Tools" width="92" height="92">
   </div>
   <div class="splash-logo">CYBER TOOLS</div>
   <div class="splash-sub">ALL TOOLS IN ONE APP</div>
@@ -252,7 +271,7 @@
   <ul class="drawer-menu">
     <li><a href="profile.html"><i class="fas fa-id-card"></i> My Profile</a></li>
     <li><a href="favorites.html"><i class="fas fa-heart" style="color:#ff2e63;"></i> My Favorites<span class="fav-count-badge" data-fav-count style="display:none;">0</span></a></li>
-    <li onclick="checkVipAccess()"><a href="vip.html"><i class="fas fa-crown" style="color: gold;"></i> VIP Menu</a></li>
+    <li><a href="vip-tools.html"><i class="fas fa-crown" style="color: gold;"></i> VIP Menu</a></li>
     <li><a href="plans.html"><i class="fas fa-gem" style="color: gold;"></i> VIP Plans</a></li>
     <li><a href="about.html"><i class="fas fa-info-circle"></i> About Us</a></li>
     <li><a href="https://vip-tools-backend.onrender.com/support"><i class="fas fa-headset"></i> Support</a></li>
@@ -353,7 +372,7 @@ window.__ctResolve = function (u) {
   u = String(u || "").trim();
   if (!u || /^(https?:|javascript:|#|mailto:|tel:)/i.test(u)) return u;
   var path = u.replace(/^\/+/, "");
-  if (["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html"].indexOf(path) !== -1) return path;
+  if (["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html","chat.html","profile.html","about.html","contact.html","dev-info.html","join-channel.html","settings.html"].indexOf(path) !== -1) return path;
   if (window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path)) !== -1) return encodeURI(path);
   return TOOL_BASE + encodeURI(path);
 };
@@ -370,6 +389,10 @@ window.__ctSafeIcon = function (i) {
 <script>
 (function () {
   "use strict";
+  try {
+    if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 2)) document.body.classList.add("lite");
+  } catch (e) {}
 
   var catListEl = document.getElementById("categoryList");
   var toolListEl = document.getElementById("toolList");
@@ -399,7 +422,15 @@ window.__ctSafeIcon = function (i) {
   var allTools = window.__ctMergeTools(cachedTools && cachedTools.length ? cachedTools : []);
   var allCategories = (window.CATEGORIES && window.CATEGORIES.length) ? window.CATEGORIES : __CT_FALLBACK_CATEGORIES;
   window.__ctHardcodedTools = hardcodedTools;
-  window.__ctApplyTools = function (list) { allTools = list; renderCategories(); refresh(); };
+  var __ctSig = "";
+  window.__ctApplyTools = function (list) {
+    var sig = JSON.stringify(list.map(function(t){return [t.url,t.title,t.vip,t.active,t.popular,t.category,t.order];}));
+    if (sig === __ctSig) return;
+    __ctSig = sig;
+    var y = window.scrollY;
+    allTools = list; renderCategories(); refresh();
+    if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+  };
   var activeCategory = null;
 
   // ---- Render categories ----
@@ -407,6 +438,7 @@ window.__ctSafeIcon = function (i) {
     catListEl.innerHTML = "";
     var cats = allCategories.slice();
     allTools.forEach(function (t) {
+      if (t.vip === true || t.active === false) return;
       var c = String(t.category || "").trim();
       if (c && !cats.some(function (x) { return x.name.toLowerCase() === c.toLowerCase(); })) {
         cats.push({ name: c, icon: "fas fa-toolbox" });
@@ -431,35 +463,19 @@ window.__ctSafeIcon = function (i) {
   // nth-child handles the first 8 cards via CSS.
   // JS handles cards 9+ with the same stagger pattern (0.85s, 0.95s, … capped).
   function renderTools(items) {
-    toolListEl.innerHTML = "";
     if (!items.length) {
       toolListEl.innerHTML = '<div class="empty-msg">No tools match your search.</div>';
       return;
     }
-    items.forEach(function (tool, idx) {
-      var a = document.createElement("a");
-      a.className = "tool-card";
-      a.href = window.__ctResolve(tool.url);
-      // Only apply JS delay for card 9+ — first 8 handled by CSS nth-child
-      if (idx >= 8) {
-        a.style.animationDelay = Math.min(0.85 + (idx - 8) * 0.1, 1.5) + "s";
-      }
-      if (tool.vip === true) {
-        a.addEventListener("click", function (e) {
-          if (localStorage.getItem("vip_status") !== "active") {
-            e.preventDefault(); e.stopPropagation();
-            window.checkVipAccess();
-          }
-        });
-      }
-      a.innerHTML =
+    var html = "";
+    items.forEach(function (tool) {
+      html += '<a class="tool-card" href="' + window.__ctEsc(window.__ctResolve(tool.url)) + '">' +
         (window.CTFav ? window.CTFav.heartHTML(tool) : '') +
-        (tool.vip === true ? '<span class="vip-badge"><i class="fas fa-crown"></i>VIP</span>' : '') +
         '<div class="tool-icon"><i class="' + window.__ctSafeIcon(tool.icon) + '"></i></div>' +
         '<h4>' + window.__ctEsc(tool.title) + '</h4>' +
-        '<p>' + window.__ctEsc(tool.desc) + '</p>';
-      toolListEl.appendChild(a);
+        '<p>' + window.__ctEsc(tool.desc) + '</p></a>';
     });
+    toolListEl.innerHTML = html;
   }
 
   // ---- Filter by category ----
@@ -480,7 +496,7 @@ window.__ctSafeIcon = function (i) {
     // Match by url against current merged list: deleted/hidden tools are
     // skipped, title/icon always come from the current list.
     var favTools = allTools.filter(function (t) {
-      return t && t.active !== false && t.title && t.url && favUrls[t.url];
+      return t && t.active !== false && t.title && t.url && t.vip !== true && favUrls[t.url];
     }).slice().sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
     if (!favTools.length) { section.style.display = "none"; favListEl.innerHTML = ""; return; }
     section.style.display = "";
@@ -515,7 +531,7 @@ window.__ctSafeIcon = function (i) {
   function refresh() {
     renderFavorites();
     var q = searchInput.value.toLowerCase().trim();
-    var list = allTools.filter(function (t) { return t && t.active !== false && t.title && t.url; })
+    var list = allTools.filter(function (t) { return t && t.active !== false && t.title && t.url && t.vip !== true; })
       .slice().sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
 
     if (activeCategory) {
@@ -538,7 +554,11 @@ window.__ctSafeIcon = function (i) {
     renderTools(list);
   }
 
-  searchInput.addEventListener("input", refresh);
+  var __ctSearchTimer = null;
+  searchInput.addEventListener("input", function () {
+    clearTimeout(__ctSearchTimer);
+    __ctSearchTimer = setTimeout(refresh, 120);
+  }, { passive: true });
 
   // ---- Profile from localStorage ----
   var savedName = localStorage.getItem("user_profile_name");
@@ -581,7 +601,7 @@ window.__ctSafeIcon = function (i) {
   // ---- VIP ----
   window.checkVipAccess = function () {
     if (localStorage.getItem("vip_status") === "active") {
-      window.location.href = "vip.html";
+      window.location.href = "vip-tools.html";
       return;
     }
     var modal = document.createElement("div");
@@ -622,7 +642,7 @@ window.__ctSafeIcon = function (i) {
       localStorage.setItem("vip_user", nameInput);
       alert("Access Granted!");
       document.getElementById("vipModal").remove();
-      window.location.href = "vip.html";
+      window.location.href = "vip-tools.html";
       return;
     }
     if (window.activateVipKey) {

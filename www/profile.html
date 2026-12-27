@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Cyber Tools</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --accent: #00ff41; --bg: #0d0d0d; --card: #1a1a1a; --text-muted: #888; --red: #ff3e3e; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #000; color: #fff; padding-bottom: 30px; }
+
+        header { display: flex; align-items: center; padding: 15px 20px; position: sticky; top: 0; background: #000; z-index: 100; border-bottom: 1px solid #222; }
+        header a { color: var(--accent); font-size: 1.3rem; margin-right: 20px; text-decoration: none; }
+        header h2 { font-size: 1.2rem; letter-spacing: 1px; }
+
+        .profile-container { padding: 30px 20px; text-align: center; max-width: 400px; margin: 0 auto; }
+        
+        .avatar-wrapper { position: relative; width: 110px; height: 110px; margin: 0 auto 20px; }
+        .avatar-preview { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); background: #111; }
+        .file-input-label { position: absolute; bottom: 0; right: 0; background: var(--accent); color: #000; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid #000; font-size: 0.9rem; }
+        #imageInput { display: none; }
+
+        .status-badge { display: inline-block; background: #111; border: 1px solid #333; padding: 5px 15px; border-radius: 20px; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 30px; font-weight: bold; }
+        .status-badge.vip { border-color: gold; color: gold; text-shadow: 0 0 5px rgba(255,215,0,0.3); }
+
+        .input-group { text-align: left; margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 0.75rem; color: var(--accent); font-weight: bold; margin-bottom: 8px; margin-left: 5px; text-align: left; }
+        .input-group input { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px 15px; border-radius: 12px; color: #fff; font-size: 1rem; outline: none; transition: 0.3s; text-align: center; }
+        .input-group input:focus { border-color: var(--accent); }
+
+        .lock-msg { font-size: 0.75rem; color: var(--red); margin-top: 8px; display: none; text-align: center; font-weight: bold; font-family: monospace; }
+
+        .save-btn { width: 100%; background: var(--accent); color: #000; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .save-btn:hover { background: #00cc33; transform: translateY(-1px); }
+        
+        .save-btn:disabled { background: #222; color: #555; cursor: not-allowed; transform: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html"><i class="fas fa-arrow-left"></i></a>
+        <h2>MY PROFILE</h2>
+    </header>
+
+    <div class="profile-container">
+        <div class="avatar-wrapper">
+            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" id="avatar" class="avatar-preview" alt="Avatar">
+            <label for="imageInput" class="file-input-label">
+                <i class="fas fa-camera"></i>
+            </label>
+            <input type="file" id="imageInput" accept="image/*">
+        </div>
+
+        <div id="statusBadge" class="status-badge">REGULAR USER</div>
+
+        <div class="input-group">
+            <label>DISPLAY NAME</label>
+            <input type="text" id="usernameInput" placeholder="আপনার নাম লিখুন...">
+            <div class="lock-msg" id="lockMessage"></div>
+        </div>
+
+        <button class="save-btn" id="saveButton" onclick="saveProfile()">Save Profile</button>
+    </div>
+
+    <script>
+        window.onload = function() {
+            let savedName = localStorage.getItem('user_profile_name');
+            let savedImage = localStorage.getItem('user_profile_image');
+            let vipStatus = localStorage.getItem('vip_status');
+
+            if (savedName) {
+                document.getElementById('usernameInput').value = savedName;
+            }
+            if (savedImage) {
+                document.getElementById('avatar').src = savedImage;
+            }
+
+            let badge = document.getElementById('statusBadge');
+            if (vipStatus === 'active') {
+                badge.innerText = "⚡ VIP MEMBER";
+                badge.classList.add('vip');
+            }
+
+            checkNameLock();
+        }
+
+        function checkNameLock() {
+            let nameInput = document.getElementById('usernameInput');
+            let saveBtn = document.getElementById('saveButton');
+            let lockNotice = document.getElementById('lockMessage');
+            
+            let lastChange = localStorage.getItem('name_last_saved_time');
+
+            if (lastChange) {
+                let currentTime = new Date().getTime();
+                let timePassed = currentTime - parseInt(lastChange);
+                let oneWeek = 7 * 24 * 60 * 60 * 1000;
+
+                if (timePassed < oneWeek) {
+                    let timeLeft = oneWeek - timePassed;
+                    let days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+                    let hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    let minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+
+                    nameInput.disabled = true;
+                    saveBtn.disabled = true;
+                    nameInput.style.color = "var(--red)";
+                    nameInput.style.borderColor = "var(--red)";
+
+                    lockNotice.innerHTML = `<i class="fas fa-lock"></i> Locked! Change allowed after ${days}d ${hours}h ${minutes}m`;
+                    lockNotice.style.display = "block";
+                } else {
+                    nameInput.disabled = false;
+                    saveBtn.disabled = false;
+                    lockNotice.style.display = "none";
+                }
+            }
+        }
+
+        document.getElementById('imageInput').onchange = function(e) {
+            let file = e.target.files[0];
+            if (file) {
+                let reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('avatar').src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        // ✅ এখানে রিডাইরেক্ট সরানো হয়েছে
+        function saveProfile() {
+            let nameInput = document.getElementById('usernameInput').value.trim();
+            let avatarSrc = document.getElementById('avatar').src;
+
+            if (!nameInput) {
+                alert("দয়া করে একটি নাম লিখুন!");
+                return;
+            }
+
+            localStorage.setItem('user_profile_name', nameInput);
+            localStorage.setItem('user_profile_image', avatarSrc);
+            localStorage.setItem('name_last_saved_time', new Date().getTime().toString());
+
+            alert("Profile Updated Successfully! Name locked for 1 week.");
+            
+            checkNameLock();
+            
+            // ❌ রিডাইরেক্ট করা হয়নি – ইউজার নিজে চ্যাটে যাবে
+        }
+    </script>
+</body>
+</html>

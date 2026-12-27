@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings - Cyber Tools</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--accent:#00ff41;--gold:#ffd700;--bg:#000;--card:#0a0f0a;--border:rgba(0,255,65,.28)}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+::selection{background:#00ff41;color:#000}
+body{background:radial-gradient(900px 420px at 50% -120px,rgba(0,255,65,.14),transparent 60%),var(--bg);color:#fff;padding:18px 16px 34px;min-height:100vh}
+.header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.header a.back{width:42px;height:42px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:13px;color:var(--accent);background:rgba(0,255,65,.07);border:1px solid var(--border);text-decoration:none;font-size:1.05rem}
+.header img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,65,.6);box-shadow:0 0 16px rgba(0,255,65,.45)}
+.header h2{font-size:1.25rem;letter-spacing:2px}
+.header small{display:block;color:#8fbf9a;font-size:.72rem;letter-spacing:1px;margin-top:2px}
+section{background:linear-gradient(180deg,rgba(0,255,65,.05),rgba(255,255,255,.015));border:1px solid var(--border);border-radius:18px;padding:8px 16px;margin-bottom:16px}
+section.gold{border-color:rgba(255,215,0,.45);background:linear-gradient(180deg,rgba(255,215,0,.07),rgba(255,255,255,.015))}
+.sec-title{font-size:.78rem;letter-spacing:2.5px;color:var(--accent);padding:14px 0 4px;display:flex;align-items:center;gap:9px}
+section.gold .sec-title{color:var(--gold)}
+.row{display:flex;align-items:center;gap:13px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.row:last-child{border-bottom:none}
+.row .ic{width:42px;height:42px;flex:none;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#000;border:1px solid var(--border);color:var(--accent);font-size:1.05rem}
+section.gold .row .ic{border-color:rgba(255,215,0,.5);color:var(--gold)}
+.row .tx{flex:1;min-width:0}
+.row b{font-size:.92rem;display:block}
+.row small{color:#9aa79c;font-size:.74rem;line-height:1.45;display:block;margin-top:2px}
+a.row{text-decoration:none;color:#fff}
+.row .chev{color:#5f7a64;font-size:.8rem}
+.switch{width:48px;height:27px;flex:none;border-radius:20px;background:#333;position:relative;cursor:pointer;transition:.25s;border:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#999;transition:.25s}
+.switch.on{background:var(--accent);box-shadow:0 0 14px rgba(0,255,65,.55)}
+.switch.on::after{left:24px;background:#000}
+.btn{border:none;padding:11px 18px;border-radius:12px;font-size:.83rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.green{background:var(--accent);color:#000;box-shadow:0 0 16px rgba(0,255,65,.4)}
+.btn.gold{background:linear-gradient(135deg,#ffe45e,var(--gold));color:#000;box-shadow:0 0 16px rgba(255,215,0,.4)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:#c9ffd6}
+.btn.red{background:transparent;border:1px solid rgba(255,70,70,.6);color:#ff7a7a}
+.btn:disabled{opacity:.55}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0 14px}
+.badge{display:inline-block;padding:3px 11px;border-radius:20px;font-size:.7rem;font-weight:800;letter-spacing:1px}
+.badge.on{background:rgba(255,215,0,.16);color:var(--gold);border:1px solid rgba(255,215,0,.55)}
+.badge.off{background:rgba(255,255,255,.06);color:#aaa;border:1px solid #333}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,140%);z-index:7000;background:rgba(6,18,9,.94);border:1px solid rgba(0,255,65,.65);color:#d8ffe2;padding:13px 20px;border-radius:15px;font-size:.85rem;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.8),0 0 26px rgba(0,255,65,.3);transition:transform .4s cubic-bezier(.22,1,.36,1);max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.footer{text-align:center;color:#55665a;font-size:.72rem;letter-spacing:1.5px;margin-top:22px;text-transform:uppercase}
+.footer i{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a class="back" href="index.html" aria-label="Back to home"><i class="fas fa-arrow-left"></i></a>
+  <img src="assets/logo.png" alt="Cyber Tools">
+  <div><h2>SETTINGS</h2><small>CYBER TOOLS</small></div>
+</div>
+
+<!-- Notifications -->
+<section>
+  <div class="sec-title"><i class="fas fa-bell"></i> NOTIFICATIONS</div>
+  <div class="row">
+    <span class="ic"><i class="fas fa-bullhorn"></i></span>
+    <div class="tx"><b>App notifications</b><small id="generalState">New tools, offers and updates</small></div>
+    <button class="switch" id="generalSwitch" aria-label="App notifications on or off"></button>
+  </div>
+  <div class="row">
+    <span class="ic"><i class="fas fa-comments"></i></span>
+    <div class="tx"><b>Chat notifications</b><small id="chatState">When someone messages in chat</small></div>
+    <button class="switch" id="chatSwitch" aria-label="Chat notifications on or off"></button>
+  </div>
+</section>
+
+<!-- VIP -->
+<section class="gold">
+  <div class="sec-title"><i class="fas fa-crown"></i> VIP MEMBERSHIP</div>
+  <div class="row">
+    <span class="ic"><i class="fas fa-gem"></i></span>
+    <div class="tx"><b id="vipTitle">VIP status</b><small id="vipDetail">Checking...</small></div>
+    <span class="badge off" id="vipBadge">...</span>
+  </div>
+  <div class="btnrow">
+    <a class="btn gold" href="plans.html"><i class="fas fa-crown"></i> <span id="plansBtnText">View VIP Plans</span></a>
+    <a class="btn ghost" href="vip-status.html"><i class="fas fa-key"></i> Activate / Status</a>
+    <button class="btn red" id="vipLogoutBtn" style="display:none"><i class="fas fa-right-from-bracket"></i> Logout VIP</button>
+  </div>
+</section>
+
+<!-- App -->
+<section>
+  <div class="sec-title"><i class="fas fa-mobile-screen"></i> APP</div>
+  <div class="row">
+    <span class="ic"><i class="fas fa-code-branch"></i></span>
+    <div class="tx"><b>App version</b><small id="versionText">Cyber Tools</small></div>
+  </div>
+  <div class="btnrow">
+    <button class="btn green" id="checkUpdateBtn"><i class="fas fa-cloud-arrow-down"></i> Check for Update</button>
+    <button class="btn ghost" id="shareBtn"><i class="fas fa-share-alt"></i> Share App</button>
+  </div>
+</section>
+
+<!-- Data -->
+<section>
+  <div class="sec-title"><i class="fas fa-database"></i> DATA</div>
+  <a class="row" href="favorites.html">
+    <span class="ic"><i class="fas fa-heart"></i></span>
+    <div class="tx"><b>My Favorites</b><small id="favCount">Your saved tools</small></div>
+    <i class="fas fa-chevron-right chev"></i>
+  </a>
+  <div class="row">
+    <span class="ic"><i class="fas fa-broom"></i></span>
+    <div class="tx"><b>Clear cache</b><small>Tool list and notification cache. Favorites and VIP login stay safe.</small></div>
+  </div>
+  <div class="btnrow">
+    <button class="btn ghost" id="clearCacheBtn"><i class="fas fa-trash-can"></i> Clear Cache</button>
+  </div>
+</section>
+
+<!-- About -->
+<section>
+  <div class="sec-title"><i class="fas fa-circle-info"></i> ABOUT</div>
+  <a class="row" href="about.html"><span class="ic"><i class="fas fa-info-circle"></i></span><div class="tx"><b>About Us</b></div><i class="fas fa-chevron-right chev"></i></a>
+  <a class="row" href="contact.html"><span class="ic"><i class="fas fa-headset"></i></span><div class="tx"><b>Support</b><small>Get help with the app</small></div><i class="fas fa-chevron-right chev"></i></a>
+  <a class="row" href="contact.html"><span class="ic"><i class="fas fa-id-card"></i></span><div class="tx"><b>Contact</b></div><i class="fas fa-chevron-right chev"></i></a>
+  <a class="row" href="dev-info.html"><span class="ic"><i class="fas fa-user-ninja"></i></span><div class="tx"><b>Developer Info</b></div><i class="fas fa-chevron-right chev"></i></a>
+</section>
+
+<div class="footer"><i class="fas fa-code"></i> Cyber Tools &middot; Developer Arif</div>
+<div id="toast"></div>
+
+<script src="notifications.js"></script>
+<script src="app-version.js"></script>
+<script src="vip-key.js"></script>
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+  }
+
+  /* ---- notification switches (shared with bell panel + chat page) ---- */
+  function generalOn() {
+    return window.ctGeneralNotifOn ? window.ctGeneralNotifOn()
+      : localStorage.getItem("ct_notif_general") !== "off";
+  }
+  function chatOn() {
+    return window.ctChatNotifOn ? window.ctChatNotifOn()
+      : localStorage.getItem("ct_chat_notif") !== "off";
+  }
+  function renderSwitches() {
+    $("generalSwitch").classList.toggle("on", generalOn());
+    $("chatSwitch").classList.toggle("on", chatOn());
+    $("generalState").textContent = generalOn()
+      ? "On - new tools, offers and updates will notify you"
+      : "Off - they will only collect in the bell panel";
+    $("chatState").textContent = chatOn()
+      ? "On - new chat messages will notify you"
+      : "Off - chat messages will stay silent";
+  }
+  $("generalSwitch").onclick = function () {
+    var on = !generalOn();
+    if (window.ctSetGeneralNotif) window.ctSetGeneralNotif(on);
+    else { localStorage.setItem("ct_notif_general", on ? "on" : "off");
+      try { if (window.AndroidNotify && AndroidNotify.setGeneralEnabled) AndroidNotify.setGeneralEnabled(on); } catch (e) {} }
+    renderSwitches();
+    toast(on ? "App notifications ON" : "App notifications OFF");
+  };
+  $("chatSwitch").onclick = function () {
+    var on = !chatOn();
+    if (window.ctSetChatNotif) window.ctSetChatNotif(on);
+    else { localStorage.setItem("ct_chat_notif", on ? "on" : "off");
+      try { if (window.AndroidNotify && AndroidNotify.setChatEnabled) AndroidNotify.setChatEnabled(on); } catch (e) {} }
+    renderSwitches();
+    toast(on ? "Chat notifications ON" : "Chat notifications OFF");
+  };
+  renderSwitches();
+
+  /* ---- VIP status ---- */
+  function renderVip() {
+    var active = localStorage.getItem("vip_status") === "active";
+    var exp = localStorage.getItem("vip_expiry");
+    var user = localStorage.getItem("vip_user");
+    var expTime = exp ? new Date(exp).getTime() : 0;
+    if (active && expTime && Date.now() >= expTime) active = false;
+    var badge = $("vipBadge");
+    if (active) {
+      badge.textContent = "VIP ACTIVE"; badge.className = "badge on";
+      $("vipTitle").textContent = user ? "VIP - " + user : "VIP active";
+      if (expTime) {
+        var days = Math.ceil((expTime - Date.now()) / 86400000);
+        $("vipDetail").textContent = "Expires " + new Date(expTime).toLocaleDateString() +
+          " (" + days + (days === 1 ? " day" : " days") + " left)";
+      } else {
+        $("vipDetail").textContent = "VIP tools are unlocked on this device";
+      }
+      $("plansBtnText").textContent = "Renew VIP";
+      $("vipLogoutBtn").style.display = "";
+    } else {
+      badge.textContent = "FREE"; badge.className = "badge off";
+      $("vipTitle").textContent = "VIP not active";
+      $("vipDetail").textContent = "Unlock VIP tools with a plan or a VIP key";
+      $("plansBtnText").textContent = "View VIP Plans";
+      $("vipLogoutBtn").style.display = "none";
+    }
+  }
+  $("vipLogoutBtn").onclick = function () {
+    if (window.vipLogout) window.vipLogout();
+    else ["vip_status", "vip_expiry", "vip_user"].forEach(function (k) { localStorage.removeItem(k); });
+    renderVip();
+    toast("VIP logged out. Same username + key will unlock again on this phone.");
+  };
+  renderVip();
+
+  /* ---- app version + update check ---- */
+  $("versionText").textContent = "Cyber Tools v" + (window.APP_VERSION || "1.0.0");
+  $("checkUpdateBtn").onclick = function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+    var done = function (result) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-cloud-arrow-down"></i> Check for Update';
+      if (result === "uptodate") toast("You are on the latest version.");
+      else if (result === "offline") toast("Could not check. Check your internet and try again.");
+      else if (result === "checking") toast("Checking for update...");
+      /* "update": the update popup is already showing */
+    };
+    if (window.ctCheckUpdate) window.ctCheckUpdate().then(done).catch(function () { done("offline"); });
+    else done("offline");
+  };
+
+  /* ---- share ---- */
+  $("shareBtn").onclick = function () {
+    var link = "https://cybertools12.netlify.app/share-app.html";
+    var text = "Download Cyber Tools - all tools in one app:";
+    if (navigator.share) {
+      navigator.share({ title: "Cyber Tools", text: text, url: link }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text + " " + link).then(function () {
+        toast("Share link copied.");
+      }).catch(function () { toast(link); });
+    } else {
+      toast(link);
+    }
+  };
+
+  /* ---- favorites count ---- */
+  try {
+    var favs = JSON.parse(localStorage.getItem("ct_favorites") || "[]");
+    var n = Array.isArray(favs) ? favs.length : 0;
+    $("favCount").textContent = n
+      ? n + (n === 1 ? " tool" : " tools") + " saved"
+      : "No favorites yet - tap the heart on any tool";
+  } catch (e) {}
+
+  /* ---- clear cache (keeps favorites, VIP login, profile, toggles) ---- */
+  $("clearCacheBtn").onclick = function () {
+    ["ct_tools_cache", "ct_notifications", "ct_local_notifs", "ct_notif_read",
+     "ct_notif_last_seen", "ct_chat_last_notified", "chat_messages_cache"]
+      .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    toast("Cache cleared. Favorites and VIP login are safe.");
+  };
+})();
+</script>
+</body>
+</html>

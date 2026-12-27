@@ -35,6 +35,16 @@
   #secretPanel input[type=file] { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px; border-radius: 12px; color: #fff; }
   .pnote { color: #888; font-size: .78rem; line-height: 1.5; margin-top: 8px; }
   .pstatus { color: var(--accent); font-size: .82rem; line-height: 1.5; margin-top: 10px; word-break: break-word; }
+::selection{background:#00c853;color:#000}html{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#00ff41}
+
+  /* ===== organized admin tabs/cards ===== */
+  #admTabs{position:sticky;top:-20px;z-index:50;display:flex;gap:8px;overflow-x:auto;padding:14px 0 10px;background:#000;scrollbar-width:none}
+  #admTabs::-webkit-scrollbar{display:none}
+  .adm-tab{flex:none;background:#141414;color:#ccc;border:1px solid #2a2a2a;border-radius:20px;padding:9px 15px;font-size:.8rem;font-weight:bold;cursor:pointer}
+  .adm-tab.on{background:var(--accent);color:#000;border-color:var(--accent)}
+  .adm-card{background:#0d0d0d;border:1px solid rgba(0,255,65,.25);border-radius:18px;padding:18px 16px;margin-top:14px}
+  .adm-card h2:first-child{margin-top:0 !important}
+  .adm-panel{display:none}.adm-panel.on{display:block}
 </style>
 </head>
 <body>
@@ -791,6 +801,69 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     });
     renderPanelList();
   }, function () { /* unreachable: cached/hardcoded tools stay */ });
+})();
+</script>
+
+<script>
+/* Organized admin: sticky tabs + cards. Existing nodes are MOVED, never
+   recreated, so every function/button/visibility rule stays exactly as-is. */
+(function(){
+  var panel=document.getElementById('panelBox'); if(!panel) return;
+  function h2(text){var els=panel.querySelectorAll('h2');for(var i=0;i<els.length;i++){if(els[i].textContent.trim()===text)return els[i];}return null;}
+  function range(start,end){var out=[],n=start;while(n&&n!==end){var nx=n.nextSibling;out.push(n);n=nx;}return out;}
+  var formTitle=document.getElementById('formTitle');
+  var tokenH=h2('GITHUB TOKEN'), settingsBox=document.getElementById('settingsBox');
+  var allTitle=document.getElementById('allToolsTitle'), logout=document.getElementById('logoutBtn');
+  var who=document.getElementById('who');
+  // split APP UPDATE out of settingsBox into its own card content
+  var updH=null; settingsBox.querySelectorAll('h2').forEach(function(e){if(e.textContent.trim()==='APP UPDATE')updH=e;});
+  var updNodes=updH?range(updH,null):[];
+  var defs=[
+    ['tools','Tools', range(formTitle,tokenH).concat(range(allTitle,logout))],
+    ['github','GitHub Upload', range(tokenH,settingsBox)],
+    ['vipusers','VIP Users',[document.getElementById('vipUsersBox')]],
+    ['vipkeys','VIP Keys',[document.getElementById('vipKeysBox')]],
+    ['plans','Plans & Payment',[settingsBox]],
+    ['notif','Notifications',[document.getElementById('notifBox')]],
+    ['update','App Update',updNodes]
+  ];
+  var tabs=document.createElement('div'); tabs.id='admTabs';
+  var wrap=document.createElement('div');
+  panel.insertBefore(tabs,who.nextSibling);
+  panel.insertBefore(wrap,tabs.nextSibling);
+  var btns={},panels={};
+  defs.forEach(function(d){
+    var b=document.createElement('button');b.type='button';b.className='adm-tab';b.textContent=d[1];
+    b.onclick=function(){show(d[0]);};
+    tabs.appendChild(b);btns[d[0]]=b;
+    var p=document.createElement('div');p.className='adm-panel';p.id='admPanel-'+d[0];
+    var card=document.createElement('div');card.className='adm-card';
+    d[2].forEach(function(n){if(n)card.appendChild(n);});
+    p.appendChild(card);wrap.appendChild(p);panels[d[0]]=p;
+  });
+  // logout stays below panels
+  panel.appendChild(logout);
+  function show(k){
+    Object.keys(panels).forEach(function(x){panels[x].classList.toggle('on',x===k);btns[x].classList.toggle('on',x===k);});
+    try{sessionStorage.setItem('admTab',k);}catch(e){}
+  }
+  // owner-only tabs appear only when their box is visible (owner login)
+  function syncTabs(){
+    var map={vipusers:'vipUsersBox',vipkeys:'vipKeysBox',plans:'settingsBox',notif:'notifBox',update:'settingsBox'};
+    Object.keys(map).forEach(function(k){
+      var box=document.getElementById(map[k]);
+      var vis=box&&!box.classList.contains('hidden');
+      btns[k].style.display=vis?'':'none';
+      if(!vis&&panels[k].classList.contains('on'))show('tools');
+    });
+  }
+  setInterval(syncTabs,600);syncTabs();
+  var saved='tools';try{saved=sessionStorage.getItem('admTab')||'tools';}catch(e){}
+  show(panels[saved]?saved:'tools');syncTabs();
+  // Edit button jumps to Tools tab form
+  document.addEventListener('click',function(e){
+    var t=e.target;if(t&&t.textContent&&t.textContent.trim()==='Edit'){show('tools');}
+  },true);
 })();
 </script>
 </body>

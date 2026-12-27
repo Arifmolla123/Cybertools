@@ -75,6 +75,15 @@
     var read = readIds();
     return allNotifs().filter(function (n) { return read.indexOf(n.id) === -1; }).length;
   }
+  /* Mark everything currently listed as read and persist it. Union with
+     previously read ids so nothing already read becomes unread again. */
+  function markAllRead() {
+    var read = readIds().slice();
+    allNotifs().forEach(function (n) {
+      if (read.indexOf(n.id) === -1) read.push(n.id);
+    });
+    lsSet("ct_notif_read", read.slice(-300));
+  }
   function timeAgo(ts) {
     var s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
     if (s < 60) return "just now";
@@ -150,6 +159,9 @@
     '<div class="ctnp-head"><h3><i class="fas fa-bell"></i> NOTIFICATIONS</h3>' +
     '<span><button id="ctMarkRead">Mark all read</button> ' +
     '<button id="ctNotifClose"><i class="fas fa-xmark"></i></button></span></div>' +
+    '<div class="ctnp-chatrow" id="ctGeneralNotifRow"><i class="fas fa-bell"></i>' +
+    '<b>Notifications<small id="ctGeneralNotifState">On - new tools and offers will notify you</small></b>' +
+    '<span class="ctnp-switch"></span></div>' +
     '<div class="ctnp-chatrow" id="ctChatNotifRow"><i class="fas fa-comments"></i>' +
     '<b>Chat notifications<small id="ctChatNotifState">On - new chat messages will notify you</small></b>' +
     '<span class="ctnp-switch"></span></div>' +
@@ -189,6 +201,10 @@
   function openPanel() {
     panelOpen = true; renderPanel();
     overlay.classList.add("open"); panel.classList.add("open");
+    /* Viewing the panel = read. Clear the red badge immediately and
+       persist, then refresh the dots once the user has seen them. */
+    markAllRead(); updateBadge(false);
+    setTimeout(function () { if (panelOpen) renderPanel(); }, 900);
   }
   function closePanel() {
     panelOpen = false;
@@ -197,7 +213,7 @@
   overlay.onclick = closePanel;
   document.getElementById("ctNotifClose").onclick = closePanel;
   document.getElementById("ctMarkRead").onclick = function () {
-    lsSet("ct_notif_read", allNotifs().map(function (n) { return n.id; }));
+    markAllRead();
     renderPanel(); updateBadge(false);
   };
   var bell = document.getElementById("ctBellWrap");
@@ -228,6 +244,7 @@
 
   /* Local notification (this device only): VIP unlocked, expiry reminder. */
   window.ctNotifyLocal = function (type, title, message, systemToo) {
+    if (type === "chat" && !chatNotifOn()) return;
     var list = localNotifs();
     list.unshift({
       id: "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
@@ -235,8 +252,10 @@
       createdAt: Date.now(), target: "all"
     });
     lsSet("ct_local_notifs", list.slice(0, 20));
+    if (panelOpen) markAllRead();
     updateBadge(true);
     if (panelOpen) renderPanel();
+    if (type !== "chat" && !generalNotifOn()) return; /* saved silently */
     window.ctToastNotif(title, message, type);
     if (systemToo) systemNotify(title, message, type);
   };
@@ -253,6 +272,7 @@
         if (!val) {
           /* Firebase empty (all auto-cleared): local copies stay visible. */
           remote = storedNotifs();
+          if (panelOpen) markAllRead();
           updateBadge(false);
           if (panelOpen) renderPanel();
           return;
@@ -277,12 +297,14 @@
               (n.target !== "vip" || isVip());
           }).sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
           fresh.forEach(function (n) {
+            if (!generalNotifOn()) return; /* bell panel only */
             if (!systemNotify(n.title, n.message, n.type)) {
               window.ctToastNotif(n.title, n.message, n.type);
             }
           });
           if (maxTs > lastSeen) lsSet("ct_notif_last_seen", maxTs);
         }
+        if (panelOpen) markAllRead();
         updateBadge(false);
         if (panelOpen) renderPanel();
       })
@@ -298,6 +320,32 @@
     try { return localStorage.getItem("ct_chat_notif") !== "off"; } catch (e) { return true; }
   }
   window.ctChatNotifOn = chatNotifOn;
+  /* General notifications toggle (Settings page + bell panel), default ON.
+     OFF = no toast / phone notification for tool, VIP, offer, announcement
+     and update alerts; they still save silently into the bell panel. */
+  function generalNotifOn() {
+    try { return localStorage.getItem("ct_notif_general") !== "off"; } catch (e) { return true; }
+  }
+  window.ctGeneralNotifOn = generalNotifOn;
+  /* Sync toggles to the native background checker (SharedPreferences),
+     so notifications outside the app obey the same switches. */
+  function syncNative() {
+    try {
+      if (!window.AndroidNotify) return;
+      if (AndroidNotify.setGeneralEnabled) AndroidNotify.setGeneralEnabled(generalNotifOn());
+      if (AndroidNotify.setChatEnabled) AndroidNotify.setChatEnabled(chatNotifOn());
+      if (AndroidNotify.setVipActive) AndroidNotify.setVipActive(isVip());
+    } catch (e) {}
+  }
+  window.ctSyncNativeNotif = syncNative;
+  window.ctSetGeneralNotif = function (on) {
+    try { localStorage.setItem("ct_notif_general", on ? "on" : "off"); } catch (e) {}
+    renderGeneralRow(); syncNative();
+  };
+  window.ctSetChatNotif = function (on) {
+    try { localStorage.setItem("ct_chat_notif", on ? "on" : "off"); } catch (e) {}
+    renderChatRow(); syncNative();
+  };
   function renderChatRow() {
     var row = document.getElementById("ctChatNotifRow");
     if (!row) return;
@@ -307,10 +355,23 @@
       ? "On - new chat messages will notify you"
       : "Off - chat messages will stay silent";
   }
+  function renderGeneralRow() {
+    var row = document.getElementById("ctGeneralNotifRow");
+    if (!row) return;
+    var on = generalNotifOn();
+    row.classList.toggle("off", !on);
+    document.getElementById("ctGeneralNotifState").textContent = on
+      ? "On - new tools and offers will notify you"
+      : "Off - only the bell panel will collect them";
+  }
+  var generalRow = document.getElementById("ctGeneralNotifRow");
+  if (generalRow) generalRow.onclick = function () {
+    window.ctSetGeneralNotif(!generalNotifOn());
+  };
+  renderGeneralRow();
   var chatRow = document.getElementById("ctChatNotifRow");
   if (chatRow) chatRow.onclick = function () {
-    try { localStorage.setItem("ct_chat_notif", chatNotifOn() ? "off" : "on"); } catch (e) {}
-    renderChatRow();
+    window.ctSetChatNotif(!chatNotifOn());
   };
   renderChatRow();
 
@@ -356,6 +417,7 @@
         }
       }).catch(function () { /* offline / rules: stay silent */ });
   }
+  syncNative();
   fetchRemote();
   checkChat();
   setInterval(function () { fetchRemote(); checkChat(); }, 60000);

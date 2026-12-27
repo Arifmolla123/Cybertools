@@ -9,7 +9,7 @@
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:#000;color:#eee;height:100dvh;overflow:hidden}
 .chat-container{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(700px 400px at 50% -10%,rgba(0,255,65,.14),transparent 60%),#050805}
-.chat-header{padding:12px 14px;background:rgba(10,16,10,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,255,65,.45);box-shadow:0 4px 28px rgba(0,255,65,.14);display:flex;align-items:center;gap:11px;flex-shrink:0;z-index:5}
+.chat-header{padding:12px 14px;background:rgba(10,16,10,.92);border-bottom:1px solid rgba(0,255,65,.45);box-shadow:0 4px 28px rgba(0,255,65,.14);display:flex;align-items:center;gap:11px;flex-shrink:0;z-index:5}
 .back-btn{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#00ff41;background:rgba(0,255,65,.07);border:1px solid rgba(0,255,65,.45);text-decoration:none}
 .logo{width:42px;height:42px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#000;font-size:1.1rem;background:radial-gradient(circle at 32% 28%,#baffc9,#00ff41 55%,#00992a);box-shadow:0 0 20px rgba(0,255,65,.65)}
 .title{flex:1;min-width:0}.title h2{font-size:1rem;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -45,6 +45,7 @@ body{background:#000;color:#eee;height:100dvh;overflow:hidden}
 button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 .new-msg-btn{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;z-index:6;background:#00ff41;color:#000;border:none;border-radius:30px;padding:9px 18px;font-weight:800;font-size:.78rem;box-shadow:0 10px 28px rgba(0,255,65,.5);display:none;cursor:pointer}
 @media(max-width:430px){.profile-badge span{display:none}.title h2{font-size:.92rem}.notif-toggle span{display:none}}
+::selection{background:#00c853;color:#000}html{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#00ff41}
 </style>
 </head>
 <body>
@@ -135,6 +136,7 @@ function renderToggle(){
 }
 toggleEl.addEventListener('click', () => {
   localStorage.setItem('ct_chat_notif', chatNotifOn() ? 'off' : 'on');
+  try { if (window.AndroidNotify && AndroidNotify.setChatEnabled) AndroidNotify.setChatEnabled(chatNotifOn()); } catch (e) {}
   renderToggle();
   if (window.ctToastNotif) ctToastNotif(chatNotifOn() ? 'Chat notifications ON' : 'Chat notifications OFF',
     chatNotifOn() ? 'You will be notified about new chat messages.' : 'New chat messages will not notify you.', 'announcement');

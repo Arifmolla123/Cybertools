@@ -28,10 +28,10 @@ header h1{font-size:1.1rem;font-weight:600;color:var(--fav-pink);letter-spacing:
 .section-title.vip-title{color:var(--vip-gold);text-shadow:0 0 12px rgba(255,215,0,.6)}
 .trending-list{display:flex;flex-direction:column;gap:12px;margin-bottom:25px}
 .trending-card{display:flex;align-items:center;background:var(--card);border:1px solid rgba(0,255,65,.35);padding:15px;border-radius:14px;text-decoration:none;color:#fff;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 0 15px rgba(0,255,65,.15);animation:fadeInUp .6s ease-out both;-webkit-tap-highlight-color:transparent;transition:border-color .3s,box-shadow .3s}
-.trending-card::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.10),transparent);transform:skewX(-25deg);animation:scanLine 3.5s infinite;pointer-events:none}
+.trending-card::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.10),transparent);transform:skewX(-25deg);animation:none;pointer-events:none}
 .trending-card:hover{border-color:#00ff41;box-shadow:0 0 30px rgba(0,255,65,.4)}
 .trending-card:active{transform:scale(.97)}
-.trending-card.vip-card{border-color:rgba(255,215,0,.55);background:linear-gradient(135deg,#171204,#141414 60%);animation:fadeInUp .6s ease-out both,goldPulse 2.8s ease-in-out infinite}
+.trending-card.vip-card{border-color:rgba(255,215,0,.55);background:linear-gradient(135deg,#171204,#141414 60%);animation:fadeInUp .4s ease-out both}
 .trending-card.vip-card::before{background:linear-gradient(90deg,transparent,rgba(255,215,0,.16),transparent);animation-duration:2.6s}
 .trending-card.vip-card:hover{border-color:#ffd700;box-shadow:0 0 34px rgba(255,215,0,.5)}
 .icon-box{background:#050505;width:45px;height:45px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:1.2rem;border:1px solid rgba(0,255,65,.35);margin-right:15px;flex-shrink:0;animation:iconPulse 2.6s ease-in-out infinite}
@@ -53,6 +53,7 @@ header h1{font-size:1.1rem;font-weight:600;color:var(--fav-pink);letter-spacing:
 .nav-btn span{font-size:.7rem;letter-spacing:.3px}
 .nav-btn:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){.trending-card,.hero-status,.section-title,.empty-msg{animation:none}}
+::selection{background:#00c853;color:#000}html{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#00ff41}
 </style>
 </head>
 <body>

@@ -15,6 +15,11 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
   var DB_URL = (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG.databaseURL) ||
     "https://admin-panel-1946a-default-rtdb.firebaseio.com/";
   var shownCode = 0, forceActive = false, checking = false;
+  try {
+    if (window.AndroidNotify && AndroidNotify.setVersionCode) {
+      AndroidNotify.setVersionCode(APP_VERSION_CODE);
+    }
+  } catch (e) {}
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
@@ -190,21 +195,25 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
     notifyOnce(code, version, message);
   }
 
-  function checkUpdate() {
-    if (checking) return;
+  function checkUpdate(manual) {
+    if (checking) return Promise.resolve("checking");
     checking = true;
-    fetch(DB_URL + "settings/appUpdate.json")
+    return fetch(DB_URL + "settings/appUpdate.json")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (upd) {
         checking = false;
-        if (!upd) return;
+        if (!upd) return manual ? "uptodate" : "none";
         var code = Number(upd.latestCode) || 0;
-        if (code <= APP_VERSION_CODE) return;
-        if (upd.force !== true && ssGet("ct_update_later_code") === String(code)) return;
+        if (code <= APP_VERSION_CODE) return "uptodate";
+        if (!manual && upd.force !== true && ssGet("ct_update_later_code") === String(code)) return "later";
         showPopup(upd);
+        return "update";
       })
-      .catch(function () { checking = false; /* offline: app keeps working */ });
+      .catch(function () { checking = false; return "offline"; /* offline: app keeps working */ });
   }
+  /* Settings page "Check for Update" button: manual check always shows
+     the popup when a newer version exists, even if Later was tapped. */
+  window.ctCheckUpdate = function () { return checkUpdate(true); };
 
   checkUpdate();
   setInterval(checkUpdate, 60000);
