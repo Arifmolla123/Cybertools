@@ -33,6 +33,18 @@ jobs:
         with:
           packages: ''
 
+      - name: Set Automatic Version Code
+        run: |
+          VERSION_CODE=$((100 + ${{ github.run_number }}))
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          # Build copy only; repo file is not changed/committed back
+          sed -i "s/const APP_VERSION_CODE = [0-9]*;/const APP_VERSION_CODE = $VERSION_CODE;/" www/app-version.js
+          sed -i "s/const APP_VERSION = \"[^\"]*\";/const APP_VERSION = \"$VERSION_NAME\";/" www/app-version.js
+          grep -n "APP_VERSION" www/app-version.js | head -3
+          echo "Automatic version: $VERSION_NAME (Code $VERSION_CODE)"
+
       - name: Install NPM Dependencies
         run: npm install
 
@@ -41,6 +53,46 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Set Android Version
+        run: |
+          GRADLE="android/app/build.gradle"
+          if [ -f "$GRADLE" ]; then
+            sed -i "s/versionCode [0-9]*/versionCode $VERSION_CODE/" "$GRADLE"
+            sed -i "s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$GRADLE"
+            grep -n "versionCode\|versionName" "$GRADLE" || true
+          fi
+
+      - name: Stable Signing (same key every build)
+        run: |
+          python3 - << 'PYEOF'
+          import pathlib, re
+          p = pathlib.Path("android/app/build.gradle"); g = p.read_text()
+          if "cybertools.keystore" not in g:
+              signing = (
+                  "    signingConfigs {\n"
+                  "        release {\n"
+                  "            storeFile file(\"../../cybertools.keystore\")\n"
+                  "            storePassword \"cybertools2026\"\n"
+                  "            keyAlias \"cybertools\"\n"
+                  "            keyPassword \"cybertools2026\"\n"
+                  "            storeType \"PKCS12\"\n"
+                  "        }\n"
+                  "    }\n"
+              )
+              if "buildTypes {" in g:
+                  g = g.replace("    buildTypes {", signing + "    buildTypes {", 1)
+              else:
+                  g = g.replace("android {", "android {\n" + signing, 1)
+              g = re.sub(r"(buildTypes \{\s*\n\s*release \{)", r"\1\n            signingConfig signingConfigs.release", g, count=1)
+              if re.search(r"buildTypes \{[^}]*debug \{", g, re.S):
+                  g = re.sub(r"(debug \{)", r"\1\n            signingConfig signingConfigs.release", g, count=1)
+              else:
+                  g = g.replace("    buildTypes {", "    buildTypes {\n        debug {\n            signingConfig signingConfigs.release\n        }", 1)
+              p.write_text(g)
+          print("stable signing:", "cybertools.keystore" in p.read_text())
+          PYEOF
+          ls -l cybertools.keystore
 
       - name: Fix White Screen Theme
         run: |
@@ -139,7 +191,10 @@ jobs:
         with:
           files: output/CyberTools.apk
           tag_name: v1.0.${{ github.run_number }}
-          name: Cyber Tools Build v1.0.${{ github.run_number }}
+          name: Cyber Tools v${{ env.VERSION_NAME }} (Code ${{ env.VERSION_CODE }})
+          body: |
+            Cyber Tools ${{ env.VERSION_NAME }}
+            Code ${{ env.VERSION_CODE }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
