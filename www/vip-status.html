@@ -24,7 +24,7 @@ label{font-size:.75rem;color:#aaa;letter-spacing:1px}
 .method h3{margin-bottom:6px}.method h3 i{color:#ffd700;margin-right:8px}
 .status{font-size:1.2rem;font-weight:700}.ok{color:#00ff41}.no{color:#ff5252}
 ::selection{background:#00c853;color:#000}html{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#00ff41}
-</style></head>
+</style><script src="dialog.js"></script></head>
 <body><header><a href="index.html"><i class="fas fa-arrow-left"></i></a><h1>VIP STATUS</h1></header>
 <div class="wrap"><div class="hero"><i class="fas fa-crown"></i><h2>VIP Status</h2></div>
 <div class="card" id="statusBox"></div>
@@ -60,18 +60,18 @@ function renderStatus(){if(window.vipIsActive)window.vipIsActive();var active=lo
  }else html='<p class="status no"><i class="fas fa-lock"></i> VIP NOT ACTIVE</p><p class="note">Buy a plan or activate your key below.</p>';
  document.getElementById("statusBox").innerHTML=html;}
 renderStatus();
-document.getElementById("logoutBtn").onclick=function(){if(window.vipLogout)window.vipLogout();else{localStorage.removeItem("vip_status");localStorage.removeItem("vip_expiry");localStorage.removeItem("vip_user");}alert("Logged out. Login again with same username and key on this device.");renderStatus();};
+document.getElementById("logoutBtn").onclick=async function(){if(window.vipLogout)window.vipLogout();else{localStorage.removeItem("vip_status");localStorage.removeItem("vip_expiry");localStorage.removeItem("vip_user");}await ctAlert("Logged out. Login again with same username and key on this device.");renderStatus();};
 document.getElementById("actBtn").onclick=function(){
  var nameInput=document.getElementById("actName").value.trim(),keyInput=document.getElementById("actKey").value.trim();
- if(!nameInput||!keyInput){alert("Please enter VIP username and key.");return;}
- if(window.vipLogin){window.vipLogin(null,nameInput,keyInput).then(function(r){if(r.ok){alert("Access Granted! VIP valid until "+new Date(r.expiry).toLocaleDateString());renderStatus();}else if(r.accountMissing){legacyAct();}else alert(r.error);});return;}
+ if(!nameInput||!keyInput){ctAlert("Please enter VIP username and key.");return;}
+ if(window.vipLogin){window.vipLogin(null,nameInput,keyInput).then(async function(r){if(r.ok){await ctAlert("Access Granted! VIP valid until "+new Date(r.expiry).toLocaleDateString());renderStatus();}else if(r.accountMissing){legacyAct();}else ctAlert(r.error);});return;}
  legacyAct();
- function legacyAct(){
+ async function legacyAct(){
  var secretWord="ARIF_KING_786";
  var validKey=btoa(nameInput.toLowerCase()+secretWord).substring(0,10).toUpperCase();
- if(keyInput.toUpperCase()===validKey){localStorage.setItem("vip_status","active");localStorage.setItem("vip_user",nameInput);alert("Access Granted!");renderStatus();return;}
- if(window.activateVipKey){window.activateVipKey(null,keyInput,nameInput).then(function(r){if(r.ok){alert("Access Granted! VIP valid until "+new Date(r.expiry).toLocaleDateString());}else alert(r.error);renderStatus();});}
- else alert("Invalid Key!");}};
+ if(keyInput.toUpperCase()===validKey){localStorage.setItem("vip_status","active");localStorage.setItem("vip_user",nameInput);await ctAlert("Access Granted!");renderStatus();return;}
+ if(window.activateVipKey){window.activateVipKey(null,keyInput,nameInput).then(async function(r){if(r.ok){await ctAlert("Access Granted! VIP valid until "+new Date(r.expiry).toLocaleDateString());}else ctAlert(r.error);renderStatus();});}
+ else ctAlert("Invalid Key!");}};
 </script><script src="notifications.js"></script>
-<script src="app-version.js"></script><script src="vip-key.js"></script>
+<script src="app-version.js?v=3"></script><script src="vip-key.js"></script>
 </body></html>

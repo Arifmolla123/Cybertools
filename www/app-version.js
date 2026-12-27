@@ -199,13 +199,20 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
   function checkUpdate(manual) {
     if (checking) return Promise.resolve("checking");
     checking = true;
-    return fetch(DB_URL + "settings/appUpdate.json")
+    return fetch(DB_URL + "settings/appUpdate.json?ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (upd) {
         checking = false;
         if (!upd) return manual ? "uptodate" : "none";
         var code = Number(upd.latestCode) || 0;
-        if (code <= APP_VERSION_CODE) return "uptodate";
+        try { console.log("[CyberTools update] installed=" + APP_VERSION_CODE + " admin=" + code + " force=" + (upd.force === true)); } catch (e) {}
+        if (code <= APP_VERSION_CODE) {
+          ssSet("ct_update_ok_code", code);
+          return "uptodate";
+        }
+        /* Same session already verified equal/newer: a stale cached
+           script returning from Admin must not re-show the popup. */
+        if (!manual && Number(ssGet("ct_update_ok_code")) >= code) return "uptodate";
         if (!manual && upd.force !== true && laterCode === code) return "later";
         showPopup(upd);
         return "update";
@@ -224,12 +231,6 @@ window.APP_VERSION_CODE = APP_VERSION_CODE;
   // update is never suppressed. If installed code >= Admin code,
   // checkUpdate returns "uptodate" and no popup appears anywhere.
   checkUpdate();
-  setTimeout(checkUpdate, 1500);
-  setTimeout(checkUpdate, 4000);
-  setInterval(checkUpdate, 60000);
+  setTimeout(checkUpdate, 2500);
   window.addEventListener("pageshow", function () { checkUpdate(); });
-  window.addEventListener("focus", function () { checkUpdate(); });
-  document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) checkUpdate();
-  });
 })();

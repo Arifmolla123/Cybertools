@@ -37,7 +37,7 @@
         .save-btn:disabled { background: #222; color: #555; cursor: not-allowed; transform: none; }
     </style>
 <style>/* readable dropdown/paste on dark UI */select{color-scheme:light}select option{background:#ffffff;color:#000000}::selection{background:#00c853;color:#000}input,textarea{caret-color:#00ff41}</style>
-</head>
+<script src="dialog.js"></script></head>
 <body>
 
     <header>
@@ -132,12 +132,12 @@
         };
 
         // ✅ এখানে রিডাইরেক্ট সরানো হয়েছে
-        function saveProfile() {
+        async function saveProfile() {
             let nameInput = document.getElementById('usernameInput').value.trim();
             let avatarSrc = document.getElementById('avatar').src;
 
             if (!nameInput) {
-                alert("দয়া করে একটি নাম লিখুন!");
+                ctAlert("দয়া করে একটি নাম লিখুন!");
                 return;
             }
 
@@ -145,7 +145,7 @@
             localStorage.setItem('user_profile_image', avatarSrc);
             localStorage.setItem('name_last_saved_time', new Date().getTime().toString());
 
-            alert("Profile Updated Successfully! Name locked for 1 week.");
+            await ctAlert("Profile Updated Successfully! Name locked for 1 week.");
             
             checkNameLock();
             
