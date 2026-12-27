@@ -61,8 +61,32 @@
   .ctpick-opt{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1a1a1a;color:#fff;border:1px solid #262626;border-radius:12px;padding:14px;margin-top:8px;font-size:.95rem;cursor:pointer;text-align:left}
   .ctpick-opt.on{border-color:var(--accent);color:var(--accent);background:rgba(0,255,65,.08);font-weight:bold}
   .ctpick-opt .ctpick-check{color:var(--accent);flex:none}
+  .help-box{background:rgba(0,255,65,.07);border:1px solid rgba(0,255,65,.35);border-radius:12px;padding:11px 13px;margin:10px 0;font-size:.82rem;line-height:1.55;color:#ddd}
+  .help-box b{color:var(--accent)} .help-box.gold{background:rgba(255,215,0,.06);border-color:rgba(255,215,0,.35)} .help-box.gold b{color:#ffd700}
+  .adm-search{width:100%;background:var(--card);border:1px solid #2a2a2a;padding:12px 14px;border-radius:12px;color:#fff;outline:none;margin-top:10px;font-size:.92rem}
+  .adm-search:focus{border-color:var(--accent)}
+  .filter-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .filter-chip{background:#141414;color:#ccc;border:1px solid #2a2a2a;border-radius:20px;padding:7px 13px;font-size:.76rem;font-weight:bold;cursor:pointer}
+  .filter-chip.on{background:var(--accent);color:#000;border-color:var(--accent)}
+  .list-count{color:#888;font-size:.78rem;margin-top:9px}
+  .vu-row{border:1px solid #2a2a2a;border-radius:12px;margin-top:8px;background:#141414;overflow:hidden}
+  .vu-head{width:100%;display:flex;align-items:center;gap:9px;background:none;border:none;color:#fff;padding:11px 12px;cursor:pointer;text-align:left}
+  .vu-dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .vu-name{font-weight:700;color:#ffd700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vu-sub{color:#999;font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vu-days{margin-left:auto;flex:none;font-size:.76rem;font-weight:bold;color:#ccc}
+  .vu-chev{color:var(--accent);flex:none;font-size:.8rem}
+  .vu-body{padding:2px 12px 12px;border-top:1px solid #222}
+  .vu-body .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .vu-body .actions button{background:#000;color:var(--accent);border:1px solid #333;border-radius:10px;padding:9px 12px;font-size:.76rem;font-weight:bold;cursor:pointer}
+  .vk-row{display:flex;align-items:center;gap:9px;border:1px solid #2a2a2a;border-radius:12px;padding:10px 12px;margin-top:8px;background:#141414}
+  .vk-row .meta{flex:1;min-width:0}
+  .vk-row button{background:#000;color:var(--accent);border:1px solid #333;border-radius:10px;padding:8px 11px;font-size:.74rem;font-weight:bold;cursor:pointer;flex:none}
+  #nList .pitem{padding:9px 11px;margin-top:8px}
+  #nList .pitem .actions{width:auto;margin-left:auto}
+  #panelList .pitem{padding:10px 12px}
 </style>
-</head>
+<script src="dialog.js"></script></head>
 <body>
 <main id="secretPanel" class="open">
   <h2 id="panelTitle">LOGIN</h2>
@@ -129,7 +153,8 @@
     </div>
 
     <div id="vipKeysBox" class="hidden">
-    <h2 style="margin-top:26px">VIP KEYS</h2>
+    <h2 style="margin-top:26px">VIP KEYS (OPTIONAL)</h2>
+    <div class="help-box gold"><b>Optional:</b> one-time key only, no username. Customer enters just the key once. For most customers, use <b>VIP Users</b> instead &mdash; it is easier to manage, lock and extend.</div>
     <p class="pnote">Owner only. Generate a key and send it to the customer yourself (WhatsApp etc.) &mdash; no payment link needed. The key is shown only once here; only its hash is saved online. Customer enters the key in the app and VIP unlocks for the chosen time. After expiry it locks again automatically.</p>
     <label>PLAN DURATION</label><select id="vkDays"><option value="30">1 Month (30 days)</option><option value="90">3 Months (90 days)</option><option value="365">1 Year (365 days)</option><option value="custom">Custom days</option></select>
     <label>CUSTOM DAYS (only if Custom selected)</label><input type="number" id="vkCustomDays" placeholder="e.g. 7">
@@ -138,11 +163,14 @@
     <p class="pstatus" id="vkStatus"></p>
     <div id="vkNew" class="hidden"><label>NEW KEY (copy and send to customer)</label><input type="text" id="vkNewKey" readonly><button class="pbtn ghost" id="vkCopyBtn">Copy Key</button></div>
     <h2 style="margin-top:20px">GENERATED KEYS</h2>
+    <input type="text" id="vkSearch" class="adm-search" placeholder="Search keys by customer name / number / status...">
+    <p class="list-count" id="vkCount"></p>
     <div id="vkList"></div>
     </div>
 
     <div id="vipUsersBox" class="hidden">
     <h2 style="margin-top:26px">VIP USERS</h2>
+    <div class="help-box"><b>Main &mdash; use this for customers.</b> Each customer gets a username + key account. You can search, extend time, lock, delete, restore and reset device anytime. VIP Keys (optional tab) is only a one-time key with no username.</div>
     <p class="pnote">Owner only. Create a VIP user ID for a customer: username + key + time. The customer logs in with username and key; the ID binds to their device, so nobody else can use it on another phone. You can extend time, lock, delete and restore any ID here. Deleted/locked IDs cannot use VIP tools until you restore them.</p>
     <label>VIP USERNAME</label><input type="text" id="vuName" placeholder="e.g. rahim123">
     <label>DURATION</label><select id="vuDays"><option value="30">1 Month (30 days)</option><option value="90">3 Months (90 days)</option><option value="365">1 Year (365 days)</option><option value="custom">Custom days</option></select>
@@ -152,6 +180,15 @@
     <p class="pstatus" id="vuStatus"></p>
     <div id="vuNew" class="hidden"><label>USERNAME + KEY (copy and send to customer)</label><input type="text" id="vuNewKey" readonly><button class="pbtn ghost" id="vuCopyBtn">Copy</button></div>
     <h2 style="margin-top:20px">ALL VIP USERS</h2>
+    <input type="text" id="vuSearch" class="adm-search" placeholder="Search username / customer name / number...">
+    <div class="filter-row" id="vuFilters">
+      <button type="button" class="filter-chip on" data-vufilter="all">All</button>
+      <button type="button" class="filter-chip" data-vufilter="active">Active</button>
+      <button type="button" class="filter-chip" data-vufilter="locked">Locked</button>
+      <button type="button" class="filter-chip" data-vufilter="deleted">Deleted</button>
+      <button type="button" class="filter-chip" data-vufilter="expired">Expired</button>
+    </div>
+    <p class="list-count" id="vuCount"></p>
     <div id="vuList"></div>
     </div>
     <div id="notifBox" class="hidden">
@@ -164,10 +201,14 @@
     <button class="pbtn" id="nSendBtn">Send Notification</button>
     <p class="pstatus" id="nStatus"></p>
     <h2 style="margin-top:20px">RECENT NOTIFICATIONS</h2>
+    <input type="text" id="nSearch" class="adm-search" placeholder="Search notifications...">
+    <p class="list-count" id="nCount"></p>
     <div id="nList"></div>
     </div>
     <h2 style="margin-top:26px" id="allToolsTitle">ALL TOOLS</h2>
     <p class="pnote" id="allToolsNote">Built-in tools (already inside the app) and tools saved online both show here. For a built-in tool, Edit / Hide / Make VIP / Make Normal saves your change online and it applies in the app at once. Delete on a built-in tool only hides it from the app &mdash; the tool file stays inside the APK, and you can show it again with the Show button.</p>
+    <input type="text" id="toolSearch" class="adm-search" placeholder="Search tools by name / category...">
+    <p class="list-count" id="toolCount"></p>
     <div id="panelList"></div>
     <button class="pbtn ghost" id="logoutBtn">Logout</button>
   </div>
@@ -310,9 +351,16 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       .then(function () { toast(doneMsg); })
       .catch(function () { toast("Save failed. Check login and rules."); });
   }
+  var renderedTools = [];
   function renderPanelList() {
     var box = $("panelList"); if (!box) return;
-    var list = visibleTools();
+    var all = visibleTools();
+    var q = (($("toolSearch") && $("toolSearch").value) || "").trim().toLowerCase();
+    var list = q ? all.filter(function (t) {
+      return ((t.title||"")+" "+(t.desc||"")+" "+(t.category||"")+" "+(t.url||"")).toLowerCase().indexOf(q) !== -1;
+    }) : all;
+    renderedTools = list;
+    if ($("toolCount")) $("toolCount").textContent = "Showing " + list.length + " of " + all.length + " tools";
     box.innerHTML = list.length ? list.map(function (t, idx) {
       return '<div class="pitem"><span class="tool-icon" style="margin:0"><i class="' + safeIcon(t.icon) + '"></i></span>' +
         '<span class="meta"><h4>' + esc(t.title) +
@@ -341,10 +389,10 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     $("saveBtn").textContent = "Save Tool";
     $("cancelEditBtn").classList.add("hidden");
   }
-  $("panelList").addEventListener("click", function (e) {
+  $("panelList").addEventListener("click", async function (e) {
     var btn = e.target.closest("[data-act]");
     if (!btn) return;
-    var t = visibleTools()[Number(btn.dataset.idx)];
+    var t = renderedTools[Number(btn.dataset.idx)];
     if (!t) return;
     if (!canManage(t)) { toast("This tool belongs to the owner. You cannot change it."); return; }
     var act = btn.dataset.act;
@@ -371,11 +419,11 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     } else if (act === "del") {
       if (!db || !auth || !auth.currentUser) { toast("Please login first"); return; }
       if (t.builtin) {
-        if (!confirm('Hide "' + t.title + '" from the app? The built-in file stays inside the APK, but users will not see this tool. You can show it again later.')) return;
+        if (!(await ctConfirm('Hide "' + t.title + '" from the app? The built-in file stays inside the APK, but users will not see this tool. You can show it again later.'))) return;
         saveEntry(t, { active: false }, "Tool hidden from the app");
         if (editingKey && editingKey === t.key) clearForm();
       } else {
-        if (!confirm('Delete "' + t.title + '" from the app?')) return;
+        if (!(await ctConfirm('Delete "' + t.title + '" from the app?'))) return;
         db.ref("tools/" + t.key).remove()
           .then(function () { toast("Tool deleted"); if (editingKey === t.key) clearForm(); })
           .catch(function () { toast("Delete failed. Are you logged in?"); });
@@ -413,12 +461,12 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       })
       .catch(function () { toast("Save failed. Check login and rules."); });
   };
-  $("seedBtn").onclick = function () {
+  $("seedBtn").onclick = async function () {
     if (!db || !auth || !auth.currentUser) { toast("Please login first"); return; }
     if (!isOwner()) { toast("Only the owner can upload built-in tools."); return; }
     var missing = builtinTools().filter(function (t) { return !remoteByUrl(t.url); });
     if (!missing.length) { toast("All built-in tools are already saved online"); return; }
-    if (!confirm("Upload " + missing.length + " built-in tool(s) that are not saved online yet? Your existing changes stay.")) return;
+    if (!(await ctConfirm("Upload " + missing.length + " built-in tool(s) that are not saved online yet? Your existing changes stay."))) return;
     var u = {};
     missing.forEach(function (t) {
       u[db.ref("tools").push().key] = entryFrom(t, {});
@@ -593,19 +641,30 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
         var o = { key: k }; for (var p in val[k]) o[p] = val[k][p]; return o;
       }).filter(function (n) { return !(n.createdAt && n.createdAt < cutoff); })
         .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 20);
-      $("nList").innerHTML = list.length ? list.map(function (n) {
+      window.__ctNotifList = list;
+      renderNotifList();
+    }).catch(function () {});
+  }
+  function renderNotifList() {
+      var list = window.__ctNotifList || [];
+      var q = (($("nSearch") && $("nSearch").value) || "").trim().toLowerCase();
+      var shown = q ? list.filter(function (n) {
+        return ((n.title||"")+" "+(n.message||"")+" "+(n.type||"")).toLowerCase().indexOf(q) !== -1;
+      }) : list;
+      if ($("nCount")) $("nCount").textContent = "Showing " + shown.length + " of " + list.length + " notifications";
+      $("nList").innerHTML = shown.length ? shown.map(function (n) {
         return '<div class="pitem"><span class="tool-icon" style="margin:0"><i class="' + safeIcon(n.icon) + '"></i></span>' +
           '<span class="meta"><h4>' + esc(n.title) + '</h4><small>' + esc(n.message) + "<br>" +
           esc(n.type || "") + " \u00b7 " + esc(n.target || "all") + " \u00b7 " +
           esc(new Date(n.createdAt || 0).toLocaleString()) + '</small></span>' +
           '<span class="actions"><button data-ndel="' + esc(n.key) + '"><i class="fas fa-trash"></i> Delete</button></span></div>';
-      }).join("") : '<p style="color:#888;padding:14px 0;font-size:.85rem">No notifications sent yet.</p>';
-    }).catch(function () {});
+      }).join("") : '<p style="color:#888;padding:14px 0;font-size:.85rem">No notifications found.</p>';
   }
-  $("nList").addEventListener("click", function (e) {
+  if ($("nSearch")) $("nSearch").addEventListener("input", renderNotifList);
+  $("nList").addEventListener("click", async function (e) {
     var btn = e.target.closest("[data-ndel]");
     if (!btn || !db || !isOwner()) return;
-    if (!confirm("Delete this notification for all users?")) return;
+    if (!(await ctConfirm("Delete this notification for all users?"))) return;
     db.ref("notifications/" + btn.dataset.ndel).remove()
       .then(function () { toast("Notification deleted"); loadNotifications(); })
       .catch(function () { toast("Delete failed."); });
@@ -686,22 +745,31 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     return out;
   }
   function escHtml(t){return String(t||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  var vkData = {};
   function renderVipKeys(val) {
+    if (val) vkData = val;
     var box = $("vkList"); if (!box) return;
-    var keys = Object.keys(val || {}).sort(function(a,b){return (val[b].createdAt||0)-(val[a].createdAt||0);});
-    if (!keys.length) { box.innerHTML = '<p class="pnote">No keys generated yet.</p>'; return; }
+    var all = Object.keys(vkData || {}).sort(function(a,b){return (vkData[b].createdAt||0)-(vkData[a].createdAt||0);});
+    var q = (($("vkSearch") && $("vkSearch").value) || "").trim().toLowerCase();
+    var keys = q ? all.filter(function (h) {
+      var r = vkData[h];
+      return ((r.note||"")+" "+(r.days||"")+" days "+(r.used?"used":"unused")).toLowerCase().indexOf(q) !== -1;
+    }) : all;
+    if ($("vkCount")) $("vkCount").textContent = "Showing " + keys.length + " of " + all.length + " keys";
+    if (!keys.length) { box.innerHTML = '<p class="pnote">No keys found.</p>'; return; }
     box.innerHTML = keys.map(function (h) {
-      var r = val[h];
-      var status = r.used ? ("Used" + (r.expiry ? " &middot; expires " + new Date(r.expiry).toLocaleDateString() : "")) : "Unused";
-      return '<div style="border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0">' +
-        '<div style="color:#ffd700;font-weight:700">' + escHtml(r.note || "(no note)") + '</div>' +
-        '<div class="pnote">' + (r.days || "?") + ' days &middot; ' + status + ' &middot; created ' + (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "") + '</div>' +
-        (r.used ? '' : '<button class="pbtn ghost" data-vkdel="' + h + '">Delete / Revoke</button>') + '</div>';
+      var r = vkData[h];
+      var status = r.used ? ("Used" + (r.expiry ? " \u00b7 expires " + new Date(r.expiry).toLocaleDateString() : "")) : "Unused";
+      return '<div class="vk-row"><span class="vu-dot" style="background:' + (r.used ? "#888" : "#00ff41") + '"></span>' +
+        '<span class="meta"><span class="vu-name">' + escHtml(r.note || "(no note)") + '</span>' +
+        '<div class="vu-sub">' + (r.days || "?") + ' days \u00b7 ' + status + ' \u00b7 ' + (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "") + '</div></span>' +
+        (r.used ? '' : '<button data-vkdel="' + h + '">Delete</button>') + '</div>';
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll("[data-vkdel]"), function (b) {
-      b.onclick = function () { if (confirm("Delete this unused key?")) db.ref("vip_keys/" + b.getAttribute("data-vkdel")).remove().then(function(){toast("Key deleted");}); };
+      b.onclick = async function () { if (await ctConfirm("Delete this unused key?")) db.ref("vip_keys/" + b.getAttribute("data-vkdel")).remove().then(function(){toast("Key deleted");}); };
     });
   }
+  if ($("vkSearch")) $("vkSearch").addEventListener("input", function(){ renderVipKeys(); });
   function loadVipKeys(){ if(!db||!isOwner())return;
     db.ref("vip_keys").on("value",function(sn){renderVipKeys(sn.val()||{});},function(){}); }
   $("vkGenBtn").onclick = function () {
@@ -723,50 +791,81 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
   };
 
   function vuRef(k){ return db.ref("vip_accounts/" + k); }
+  var vuData = {}, vuFilter = "all", vuExpanded = {};
+  function vuStatus(r) {
+    var st = r.status || "active";
+    var days = r.expiry ? Math.ceil((r.expiry - Date.now()) / 86400000) : 0;
+    if (st === "deleted") return { key:"deleted", txt:"DELETED", color:"#ff5252", days:days };
+    if (st === "locked") return { key:"locked", txt:"LOCKED", color:"#ffb300", days:days };
+    if (days > 0) return { key:"active", txt:"ACTIVE", color:"#00ff41", days:days };
+    return { key:"expired", txt:"EXPIRED", color:"#888", days:days };
+  }
   function renderVipUsers(val) {
+    if (val) vuData = val;
     var box = $("vuList"); if (!box) return;
-    var keys = Object.keys(val || {}).sort(function(a,b){return (val[b].createdAt||0)-(val[a].createdAt||0);});
-    if (!keys.length) { box.innerHTML = '<p class="pnote">No VIP users yet.</p>'; return; }
+    var all = Object.keys(vuData || {}).sort(function(a,b){return (vuData[b].createdAt||0)-(vuData[a].createdAt||0);});
+    var q = (($("vuSearch") && $("vuSearch").value) || "").trim().toLowerCase();
+    var keys = all.filter(function (k) {
+      var r = vuData[k], st = vuStatus(r);
+      if (vuFilter !== "all" && st.key !== vuFilter) return false;
+      if (!q) return true;
+      return ((r.username||k)+" "+(r.note||"")+" "+st.txt).toLowerCase().indexOf(q) !== -1;
+    });
+    if ($("vuCount")) $("vuCount").textContent = "Showing " + keys.length + " of " + all.length + " VIP users \u00b7 tap a user to open actions";
+    if (!keys.length) { box.innerHTML = '<p class="pnote">No VIP users found.</p>'; return; }
     box.innerHTML = keys.map(function (k) {
-      var r = val[k], days = r.expiry ? Math.ceil((r.expiry - Date.now()) / 86400000) : 0;
-      var st = r.status || "active";
-      var stTxt = st === "deleted" ? "DELETED (locked)" : st === "locked" ? "LOCKED" : (days > 0 ? "ACTIVE" : "EXPIRED");
-      return '<div style="border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0">' +
-        '<div style="color:#ffd700;font-weight:700">' + escHtml(r.username || k) + ' <span class="pnote">' + escHtml(r.note || "") + '</span></div>' +
-        '<div class="pnote">' + stTxt + ' &middot; expiry ' + (r.expiry ? new Date(r.expiry).toLocaleDateString() : "-") +
-        ' &middot; ' + (days > 0 ? days + ' days left' : 'no days left') +
+      var r = vuData[k], st = vuStatus(r), open = !!vuExpanded[k];
+      var daysTxt = st.days > 0 ? st.days + "d left" : "0d";
+      var head = '<button type="button" class="vu-head" data-vutoggle="' + escHtml(k) + '">' +
+        '<span class="vu-dot" style="background:' + st.color + '"></span>' +
+        '<span style="min-width:0"><span class="vu-name">' + escHtml(r.username || k) + '</span>' +
+        '<div class="vu-sub">' + st.txt + (r.note ? " \u00b7 " + escHtml(r.note) : "") + '</div></span>' +
+        '<span class="vu-days">' + daysTxt + '</span><span class="vu-chev">' + (open ? "\u25b2" : "\u25bc") + '</span></button>';
+      if (!open) return '<div class="vu-row">' + head + '</div>';
+      return '<div class="vu-row">' + head + '<div class="vu-body">' +
+        '<div class="pnote">' + st.txt + ' \u00b7 expiry ' + (r.expiry ? new Date(r.expiry).toLocaleDateString() : "-") +
+        ' \u00b7 ' + (st.days > 0 ? st.days + ' days left' : 'no days left') +
         '<br>Device: ' + escHtml(r.deviceModel || (r.deviceId ? "bound" : "not logged in yet")) +
-        (r.lastLoginAt ? ' &middot; first login ' + new Date(r.lastLoginAt).toLocaleDateString() : '') + '</div>' +
-        '<button class="pbtn ghost" data-vu="extend" data-k="' + k + '">Extend +30 Days</button>' +
-        '<button class="pbtn ghost" data-vu="extendcustom" data-k="' + k + '">Extend Custom</button>' +
-        (st === "active" ? '<button class="pbtn ghost" data-vu="lock" data-k="' + k + '">Lock</button>' : '') +
-        (st !== "active" ? '<button class="pbtn ghost" data-vu="restore" data-k="' + k + '">Unlock / Restore</button>' : '') +
-        (st !== "deleted" ? '<button class="pbtn ghost" data-vu="delete" data-k="' + k + '">Delete ID</button>' : '') +
-        '<button class="pbtn ghost" data-vu="resetdevice" data-k="' + k + '">Reset Device</button>' +
-        '<button class="pbtn ghost" data-vu="newkey" data-k="' + k + '">New Key</button></div>';
+        (r.lastLoginAt ? ' \u00b7 first login ' + new Date(r.lastLoginAt).toLocaleDateString() : '') + '</div>' +
+        '<div class="actions">' +
+        '<button data-vu="extend" data-k="' + k + '">Extend +30 Days</button>' +
+        '<button data-vu="extendcustom" data-k="' + k + '">Extend Custom</button>' +
+        ((r.status||"active") === "active" ? '<button data-vu="lock" data-k="' + k + '">Lock</button>' : '') +
+        ((r.status||"active") !== "active" ? '<button data-vu="restore" data-k="' + k + '">Unlock / Restore</button>' : '') +
+        ((r.status||"active") !== "deleted" ? '<button data-vu="delete" data-k="' + k + '">Delete ID</button>' : '') +
+        '<button data-vu="resetdevice" data-k="' + k + '">Reset Device</button>' +
+        '<button data-vu="newkey" data-k="' + k + '">New Key</button>' +
+        '</div></div></div>';
     }).join("");
-    Array.prototype.forEach.call(box.querySelectorAll("[data-vu]"), function (b) {
+    Array.prototype.forEach.call(box.querySelectorAll("[data-vutoggle]"), function (b) {
       b.onclick = function () {
-        var k = b.getAttribute("data-k"), act = b.getAttribute("data-vu"), r = (val || {})[k] || {};
+        var k = b.getAttribute("data-vutoggle");
+        vuExpanded[k] = !vuExpanded[k];
+        renderVipUsers();
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-vu]"), function (b) {
+      b.onclick = async function () {
+        var k = b.getAttribute("data-k"), act = b.getAttribute("data-vu"), r = (vuData || {})[k] || {};
         if (act === "extend" || act === "extendcustom") {
-          var d = act === "extend" ? 30 : Number(prompt("How many days to add?", "30"));
+          var d = act === "extend" ? 30 : Number(await ctPrompt("How many days to add?", "30"));
           if (!d || d < 1) return;
           var base = Math.max(Date.now(), r.expiry || 0);
           vuRef(k).update({ expiry: base + d * 86400000, status: r.status === "deleted" ? "deleted" : "active" })
             .then(function(){toast("Time extended");});
         } else if (act === "lock") {
-          if (confirm("Lock this VIP ID? User cannot use VIP tools until you unlock."))
+          if (await ctConfirm("Lock this VIP ID? User cannot use VIP tools until you unlock."))
             vuRef(k).update({ status: "locked" }).then(function(){toast("VIP ID locked");});
         } else if (act === "restore") {
           vuRef(k).update({ status: "active" }).then(function(){toast("VIP ID restored");});
         } else if (act === "delete") {
-          if (confirm("Delete this VIP ID? It will be locked at once. You can restore it later."))
+          if (await ctConfirm("Delete this VIP ID? It will be locked at once. You can restore it later."))
             vuRef(k).update({ status: "deleted" }).then(function(){toast("VIP ID deleted");});
         } else if (act === "resetdevice") {
-          if (confirm("Reset device? User can then login on a new phone with same username and key."))
+          if (await ctConfirm("Reset device? User can then login on a new phone with same username and key."))
             vuRef(k).update({ deviceId: null, deviceModel: null, lastLoginAt: null }).then(function(){toast("Device reset");});
         } else if (act === "newkey") {
-          if (!confirm("Generate a new key? Old key will stop working.")) return;
+          if (!(await ctConfirm("Generate a new key? Old key will stop working."))) return;
           var key = randomKey();
           window.sha256Hex(key).then(function (hash) {
             return vuRef(k).update({ keyHash: hash });
@@ -774,11 +873,21 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
             $("vuNewKey").value = "Username: " + (r.username || k) + "  Key: " + key;
             $("vuNew").classList.remove("hidden");
             $("vuStatus").textContent = "New key generated. Copy and send to customer.";
+            window.scrollTo(0,0);
           }).catch(function(){toast("Failed");});
         }
       };
     });
   }
+  if ($("vuSearch")) $("vuSearch").addEventListener("input", function(){ renderVipUsers(); });
+  if ($("vuFilters")) $("vuFilters").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-vufilter]"); if (!b) return;
+    vuFilter = b.getAttribute("data-vufilter");
+    Array.prototype.forEach.call($("vuFilters").querySelectorAll(".filter-chip"), function (c) {
+      c.classList.toggle("on", c === b);
+    });
+    renderVipUsers();
+  });
   function loadVipUsers(){ if(!db||!isOwner())return;
     db.ref("vip_accounts").on("value",function(sn){renderVipUsers(sn.val()||{});},function(){}); }
   $("vuCreateBtn").onclick = function () {
@@ -811,6 +920,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     else { $("vuNewKey").select(); document.execCommand("copy"); toast("Copied"); }
   };
 
+  if ($("toolSearch")) $("toolSearch").addEventListener("input", renderPanelList);
   renderPanelList();
   if (typeof firebase === "undefined") return;
   try {
@@ -865,7 +975,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     ['tools','Tools', range(formTitle,tokenH).concat(range(allTitle,logout))],
     ['github','GitHub Upload', range(tokenH,settingsBox)],
     ['vipusers','VIP Users',[document.getElementById('vipUsersBox')]],
-    ['vipkeys','VIP Keys',[document.getElementById('vipKeysBox')]],
+    ['vipkeys','VIP Keys (Optional)',[document.getElementById('vipKeysBox')]],
     ['plans','Plans & Payment',[settingsBox]],
     ['notif','Notifications',[document.getElementById('notifBox')]],
     ['update','App Update',updNodes]
