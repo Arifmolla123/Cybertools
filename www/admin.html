@@ -45,6 +45,22 @@
   .adm-card{background:#0d0d0d;border:1px solid rgba(0,255,65,.25);border-radius:18px;padding:18px 16px;margin-top:14px}
   .adm-card h2:first-child{margin-top:0 !important}
   .adm-panel{display:none}.adm-panel.on{display:block}
+
+  /* ===== custom dropdown picker (native select dialog was black/invisible) ===== */
+  select{color-scheme:light}
+  select option{background:#ffffff;color:#000000}
+  .ct-native-hidden{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;padding:0!important;border:0!important}
+  .ctpick-btn{width:100%;background:var(--card);border:1px solid #222;padding:12px;border-radius:12px;color:#fff;outline:none;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.95rem;cursor:pointer;text-align:left}
+  .ctpick-btn .ctpick-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ctpick-btn .ctpick-chev{color:var(--accent);font-size:.8rem;flex:none}
+  .ctpick-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:4000;display:none;align-items:flex-end;justify-content:center}
+  .ctpick-overlay.open{display:flex}
+  .ctpick-sheet{width:100%;max-width:520px;background:#141414;border:1px solid rgba(0,255,65,.35);border-bottom:none;border-radius:20px 20px 0 0;padding:18px 16px 26px;max-height:78vh;overflow-y:auto}
+  .ctpick-title{color:var(--accent);font-size:.78rem;font-weight:bold;letter-spacing:2px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+  .ctpick-close{background:#000;color:#fff;border:1px solid #333;border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:.9rem}
+  .ctpick-opt{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1a1a1a;color:#fff;border:1px solid #262626;border-radius:12px;padding:14px;margin-top:8px;font-size:.95rem;cursor:pointer;text-align:left}
+  .ctpick-opt.on{border-color:var(--accent);color:var(--accent);background:rgba(0,255,65,.08);font-weight:bold}
+  .ctpick-opt .ctpick-check{color:var(--accent);flex:none}
 </style>
 </head>
 <body>
@@ -100,7 +116,9 @@
     <button class="pbtn" id="saveSettingsBtn">Save Settings</button>
     <p class="pstatus" id="settingsStatus"></p>
     <h2 style="margin-top:26px">APP UPDATE</h2>
-    <p class="pnote">Owner only. After a new APK is built, write its version and version code here (the same code you put in app-version.js before uploading). Old apps will then show a beautiful update popup. With Force Update ON, the popup cannot be closed and the old app will not work until the user updates. The APK link below always downloads the newest GitHub Release APK automatically &mdash; you do not need to upload the APK to Releases yourself, GitHub Actions creates the Release on every build.</p>
+    <p class="pnote">Owner only. After a new APK is built, the version code is made automatically during the APK build &mdash; tap &quot;Use this code&quot; below to fill the correct latest code. Old apps will then show a beautiful update popup. With Force Update ON, the popup cannot be closed and the old app will not work until the user updates. The APK link below always downloads the newest GitHub Release APK automatically &mdash; you do not need to upload the APK to Releases yourself, GitHub Actions creates the Release on every build.</p>
+    <p class="pnote" id="auLatestCode">Latest APK Code: checking GitHub&hellip;</p>
+    <button class="pbtn" id="auUseCodeBtn" style="display:none">Use this code</button>
     <label>LATEST VERSION (e.g. 1.0.1)</label><input type="text" id="auVersion" placeholder="1.0.1">
     <label>VERSION CODE (number, e.g. 101)</label><input type="number" id="auCode" placeholder="101">
     <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:.85rem"><input type="checkbox" id="auForce"> Force Update (old app stops working until updated)</label>
@@ -607,7 +625,31 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       .then(function () { $("nSendBtn").disabled = false; });
   };
 
+
+  var auLatest={code:0,version:""};
+  function fetchLatestApkCode(){
+    var el=$("auLatestCode"),btn=$("auUseCodeBtn"); if(!el)return;
+    fetch("https://api.github.com/repos/Arifmolla123/Cybertools/releases/latest",{headers:{"Accept":"application/vnd.github+json"}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+      .then(function(rel){
+        var text=[rel.name||"",rel.tag_name||"",rel.body||""].join(" ");
+        var m=text.match(/Code\s*(\d+)/i);
+        var vm=text.match(/v?(\d+\.\d+\.\d+)/);
+        if(m){auLatest.code=Number(m[1]);auLatest.version=vm?vm[1]:"";
+          el.textContent="Latest APK Code: "+auLatest.code+(auLatest.version?" (v"+auLatest.version+")":"");
+          if(btn)btn.style.display="";
+        }else{el.textContent="Latest APK Code: not found in the newest Release yet. Build a new APK first, or write the code manually.";}
+      })
+      .catch(function(){el.textContent="Latest APK Code: could not check GitHub now. You can still write the code manually.";});
+  }
+  if($("auUseCodeBtn"))$("auUseCodeBtn").onclick=function(){
+    if(!auLatest.code)return;
+    $("auCode").value=auLatest.code;
+    if(auLatest.version)$("auVersion").value=auLatest.version;
+    $("appUpdateStatus").textContent="Code "+auLatest.code+" filled. Now turn on Force Update if you want, then Save.";
+  };
   function loadSettingsAdmin(){ if(!db||!isOwner())return;
+    fetchLatestApkCode();
     db.ref("settings").once("value").then(function(sn){var s=sn.val()||{},p=s.vipPlans||{},pay=s.payment||{};
       var d={m1:{inr:199,usd:3},m3:{inr:399,usd:5},y1:{inr:999,usd:12}};
       $("sM1Inr").value=(p.m1||d.m1).inr;$("sM1Usd").value=(p.m1||d.m1).usd;
@@ -768,6 +810,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function(){toast("Copied");});
     else { $("vuNewKey").select(); document.execCommand("copy"); toast("Copied"); }
   };
+
   renderPanelList();
   if (typeof firebase === "undefined") return;
   try {
@@ -864,6 +907,79 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
   document.addEventListener('click',function(e){
     var t=e.target;if(t&&t.textContent&&t.textContent.trim()==='Edit'){show('tools');}
   },true);
+})();
+</script>
+
+<script>
+/* Custom dropdown picker: replaces the native <select> dialog, which
+   rendered as a black box with invisible options on the phone.
+   The native select stays in the DOM (hidden) so all existing code
+   reading/writing select.value keeps working unchanged. */
+(function(){
+  var overlay=document.createElement('div');
+  overlay.className='ctpick-overlay';
+  overlay.innerHTML='<div class="ctpick-sheet"><div class="ctpick-title"><span class="ctpick-t"></span><button type="button" class="ctpick-close" aria-label="Close">&#10005;</button></div><div class="ctpick-list"></div></div>';
+  document.body.appendChild(overlay);
+  var titleEl=overlay.querySelector('.ctpick-t');
+  var listEl=overlay.querySelector('.ctpick-list');
+  function close(){overlay.classList.remove('open');}
+  overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
+  overlay.querySelector('.ctpick-close').addEventListener('click',close);
+
+  function labelFor(sel){
+    var o=sel.options[sel.selectedIndex];
+    return o?o.textContent.trim():'';
+  }
+  function openPicker(sel,btn){
+    var lab=sel.previousElementSibling;
+    titleEl.textContent=(lab&&lab.tagName==='LABEL')?lab.textContent.trim():'SELECT';
+    listEl.innerHTML='';
+    Array.prototype.forEach.call(sel.options,function(o){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='ctpick-opt'+(o.value===sel.value?' on':'');
+      var t=document.createElement('span');t.textContent=o.textContent.trim();b.appendChild(t);
+      if(o.value===sel.value){var c=document.createElement('span');c.className='ctpick-check';c.innerHTML='&#10003;';b.appendChild(c);}
+      b.addEventListener('click',function(){
+        sel.value=o.value;
+        sel.dispatchEvent(new Event('input',{bubbles:true}));
+        sel.dispatchEvent(new Event('change',{bubbles:true}));
+        syncBtn(sel,btn);
+        close();
+      });
+      listEl.appendChild(b);
+    });
+    overlay.classList.add('open');
+  }
+  function syncBtn(sel,btn){
+    btn.querySelector('.ctpick-label').textContent=labelFor(sel);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('select'),function(sel){
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='ctpick-btn';
+    btn.innerHTML='<span class="ctpick-label"></span><span class="ctpick-chev">&#9660;</span>';
+    sel.parentNode.insertBefore(btn,sel.nextSibling);
+    sel.classList.add('ct-native-hidden');
+    sel.setAttribute('tabindex','-1');
+    sel.setAttribute('aria-hidden','true');
+    syncBtn(sel,btn);
+    btn.addEventListener('click',function(){syncBtn(sel,btn);openPicker(sel,btn);});
+    sel.addEventListener('change',function(){syncBtn(sel,btn);});
+    /* Keep button label in sync when existing code sets sel.value
+       programmatically (that fires no change event). */
+    try{
+      var proto=Object.getPrototypeOf(sel);
+      var desc=Object.getOwnPropertyDescriptor(proto,'value');
+      if(desc&&desc.get&&desc.set){
+        Object.defineProperty(sel,'value',{
+          configurable:true,
+          get:function(){return desc.get.call(sel);},
+          set:function(v){desc.set.call(sel,v);syncBtn(sel,btn);}
+        });
+      }
+    }catch(e){}
+  });
 })();
 </script>
 </body>

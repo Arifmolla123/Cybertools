@@ -1,10 +1,10 @@
 /* Cyber Tools app version + force-update popup.
-   প্রতিবার নতুন APK বানানোর আগে APP_VERSION আর APP_VERSION_CODE বাড়িয়ে দাও
+   APK build-এর সময় GitHub Actions নিজে থেকে code বাড়িয়ে দেয় (100 + run number); এখানকার মান শুধু default
    (যেমন 1.0.1 / 101), তারপর Actions শেষ হলে Admin প্যানেলের APP UPDATE
    অংশে ঠিক একই version code বসিয়ে Force Update চালু করে Save করো।
    পুরোনো অ্যাপে তখন এই popup আসবে এবং update না করলে অ্যাপ চলবে না। */
-const APP_VERSION = "1.0.0";
-const APP_VERSION_CODE = 100;
+const APP_VERSION = "1.0.1";
+const APP_VERSION_CODE = 101;
 window.APP_VERSION = APP_VERSION;
 window.APP_VERSION_CODE = APP_VERSION_CODE;
 
