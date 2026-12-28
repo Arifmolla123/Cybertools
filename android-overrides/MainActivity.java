@@ -25,6 +25,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
@@ -32,6 +34,7 @@ import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -48,6 +51,8 @@ import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.getcapacitor.BridgeActivity;
@@ -82,6 +87,15 @@ public class MainActivity extends BridgeActivity {
     private long updateDownloadId = -1;
     private BroadcastReceiver updateReceiver;
     private String pendingOpenPage = null;
+    private final Handler injectHandler = new Handler(Looper.getMainLooper());
+    private final Runnable injectLoop = new Runnable() {
+        @Override public void run() {
+            try {
+                if (webView != null) injectWebScripts(webView);
+            } catch (Exception ignored) {}
+            injectHandler.postDelayed(this, 1500);
+        }
+    };
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -183,6 +197,14 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         hideSystemUI();
+        injectHandler.removeCallbacks(injectLoop);
+        injectHandler.postDelayed(injectLoop, 400);
+    }
+
+    @Override
+    public void onPause() {
+        injectHandler.removeCallbacks(injectLoop);
+        super.onPause();
     }
 
     @Override
@@ -243,14 +265,19 @@ public class MainActivity extends BridgeActivity {
     // so nothing renders black-on-black.
     @Override
     public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) {
-        // WebView's FLOATING selection toolbar ignores the app theme on
-        // many phones (black box, black text -- Arif's screenshots).
-        // Force the PRIMARY action-mode toolbar instead: it uses our
-        // CyberActionMode style (white background, dark text/icons),
-        // so Paste/Copy/Select all are always readable.
-        // Native toolbar renders black-on-black on Arif's phone even
-        // with the light theme, so suppress it entirely. The injected
-        // JS shows our own white Paste/Copy/Cut/Select All bar instead.
+        // Suppress native selection toolbar; injected white bar replaces it.
+        // Some WebViews bypass this, so onActionModeStarted also recolors
+        // any native toolbar that still appears (fallback, never black).
+        return null;
+    }
+
+    @Override
+    public ActionMode startActionMode(ActionMode.Callback callback) {
+        return null;
+    }
+
+    @Override
+    public ActionMode startActionMode(ActionMode.Callback callback, int type) {
         return null;
     }
 
@@ -265,13 +292,44 @@ public class MainActivity extends BridgeActivity {
                     Drawable icon = item.getIcon();
                     if (icon != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                         Drawable tinted = icon.mutate();
-                        tinted.setTint(Color.parseColor("#212121"));
+                        tinted.setTint(Color.parseColor("#111111"));
                         item.setIcon(tinted);
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {}
+        // Fallback recolor: find toolbar/action-mode views in decor and
+        // force white background + dark text/icons, repeated because the
+        // floating toolbar is added after this callback on some phones.
+        final View decor = getWindow().getDecorView();
+        for (int delay : new int[]{0, 50, 150, 350}) {
+            decor.postDelayed(new Runnable() {
+                @Override public void run() { recolorActionModeViews(decor); }
+            }, delay);
         }
+    }
+
+    private void recolorActionModeViews(View view) {
+        try {
+            if (view == null) return;
+            String cls = view.getClass().getName().toLowerCase(Locale.US);
+            if (cls.contains("toolbar") || cls.contains("actionmode")
+                    || cls.contains("actionbar") || cls.contains("floating")) {
+                view.setBackgroundColor(Color.WHITE);
+            }
+            if (view instanceof TextView) {
+                ((TextView) view).setTextColor(Color.parseColor("#111111"));
+            }
+            if (view instanceof ImageView && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                ((ImageView) view).setColorFilter(Color.parseColor("#111111"));
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    recolorActionModeViews(group.getChildAt(i));
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     /* ---------------- Runtime permissions (camera / mic) ---------------- */
@@ -453,6 +511,20 @@ public class MainActivity extends BridgeActivity {
 
         webView.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                view.postDelayed(new Runnable() {
+                    @Override public void run() { injectWebScripts(view); }
+                }, 600);
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                injectWebScripts(view);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 injectWebScripts(view);
@@ -507,8 +579,9 @@ public class MainActivity extends BridgeActivity {
 
     private void injectWebScripts(WebView view) {
         String js = "(function() {"
-            + "  if (window.__cyberToolsInjected) return;"
+            + "  var __ctBase = !!window.__cyberToolsInjected;"
             + "  window.__cyberToolsInjected = true;"
+            + "  if (!__ctBase) {"
             // Selection: inputs must stay long-press selectable/pasteable,
             // with a visible selection highlight. Native context menu is
             // suppressed below; our own white paste bar replaces it.
@@ -550,6 +623,7 @@ public class MainActivity extends BridgeActivity {
             + "        if (typeof window.AndroidDownload !== 'undefined') window.AndroidDownload.download(a.href, a.download || 'cybertools-download');"
             + "      }"
             + "    }, true);"
+            + "  }"
             + "  }"
             // Custom dialog safety net: window.alert in any page/tool
             // shows a readable dark card (white text, green OK), never
@@ -693,7 +767,7 @@ public class MainActivity extends BridgeActivity {
             + "      b.type = 'button';"
             + "      b.textContent = label;"
             + "      b.setAttribute('data-act', label);"
-            + "      // Keep focus + selection in the field while tapping the bar."
+            + "      /* keep focus */"
             + "      b.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });"
             + "      b.addEventListener('mousedown', function (e) { e.preventDefault(); });"
             + "      b.addEventListener('click', function (e) { e.preventDefault(); doAction(label); });"
@@ -790,7 +864,7 @@ public class MainActivity extends BridgeActivity {
             + "      hideTimer = setTimeout(hide, 6000);"
             + "    }"
             + "  }"
-            + "  // Native menu suppressed: our white bar instead."
+            + "  /* native menu suppressed */"
             + "  document.addEventListener('contextmenu', function (e) {"
             + "    var el = e.target.closest ? e.target.closest('input,textarea,[contenteditable]') : null;"
             + "    var sel = '';"
@@ -800,7 +874,7 @@ public class MainActivity extends BridgeActivity {
             + "      show(e.clientX || window.innerWidth / 2, e.clientY || 120, el || document.activeElement);"
             + "    }"
             + "  }, true);"
-            + "  // Long-press (contextmenu does not fire on every phone/WebView)."
+            + "  /* long-press */"
             + "  document.addEventListener('touchstart', function (e) {"
             + "    if (bar && bar.contains(e.target)) return;"
             + "    var t = e.touches && e.touches[0];"
@@ -812,7 +886,7 @@ public class MainActivity extends BridgeActivity {
             + "      pressTimer = setTimeout(function () {"
             + "        pressFired = true;"
             + "        show(pressX, pressY, pressTarget);"
-            + "      }, 500);"
+            + "      }, 350);"
             + "    }"
             + "  }, { passive: true, capture: true });"
             + "  document.addEventListener('touchmove', function () { clearTimeout(pressTimer); }, { passive: true, capture: true });"
