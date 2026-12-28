@@ -58,9 +58,11 @@ import android.widget.Toast;
 import com.getcapacitor.BridgeActivity;
 
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.BridgeWebViewClient;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -403,6 +405,7 @@ public class MainActivity extends BridgeActivity {
         webView.addJavascriptInterface(new ClipboardBridge(this), "AndroidClipboard");
         webView.addJavascriptInterface(new NotifyBridge(this), "AndroidNotify");
         webView.addJavascriptInterface(new ExternalLinkBridge(this), "AndroidExternal");
+        webView.addJavascriptInterface(new ShareBridge(), "AndroidShare");
         createNotificationChannel();
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -1444,6 +1447,99 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             });
+        }
+    }
+
+
+    /* ---------------- Share the app file itself ---------------- */
+
+    public class ShareBridge {
+        @JavascriptInterface
+        public void shareApp() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    shareAppFile();
+                }
+            });
+        }
+    }
+
+    /* Share the installed CyberTools.apk file directly (no web link,
+       no download wait). Falls back to the direct download link text
+       only if copying the file somehow fails. */
+    private void shareAppFile() {
+        Toast.makeText(this, "Preparing app file to share...", Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String sourcePath = getApplicationInfo().sourceDir;
+                    File source = new File(sourcePath);
+                    if (!source.exists() || source.length() == 0) {
+                        throw new IllegalStateException("App file not found");
+                    }
+                    File dir = new File(getCacheDir(), "shared");
+                    if (!dir.exists()) dir.mkdirs();
+                    final File apk = new File(dir, "CyberTools.apk");
+                    if (!apk.exists() || apk.length() != source.length()) {
+                        FileInputStream in = new FileInputStream(source);
+                        FileOutputStream out = new FileOutputStream(apk);
+                        byte[] buffer = new byte[65536];
+                        int read;
+                        while ((read = in.read(buffer)) > 0) {
+                            out.write(buffer, 0, read);
+                        }
+                        out.flush();
+                        out.close();
+                        in.close();
+                    }
+                    if (!apk.exists() || apk.length() == 0) {
+                        throw new IllegalStateException("App file copy failed");
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                Uri uri = FileProvider.getUriForFile(
+                                    MainActivity.this,
+                                    getPackageName() + ".sharefileprovider", apk);
+                                Intent send = new Intent(Intent.ACTION_SEND);
+                                send.setType("application/vnd.android.package-archive");
+                                send.putExtra(Intent.EXTRA_STREAM, uri);
+                                send.putExtra(Intent.EXTRA_SUBJECT, "Cyber Tools App");
+                                send.putExtra(Intent.EXTRA_TEXT,
+                                    "Cyber Tools app - install this file to use all tools.");
+                                send.setClipData(ClipData.newRawUri("CyberTools.apk", uri));
+                                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(Intent.createChooser(send, "Share Cyber Tools app"));
+                            } catch (Exception e) {
+                                shareAppLinkFallback();
+                            }
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            shareAppLinkFallback();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void shareAppLinkFallback() {
+        try {
+            String link = "https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk";
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "Cyber Tools App");
+            send.putExtra(Intent.EXTRA_TEXT,
+                "Download Cyber Tools app: " + link);
+            startActivity(Intent.createChooser(send, "Share Cyber Tools app"));
+        } catch (Exception ignored) {
         }
     }
 
