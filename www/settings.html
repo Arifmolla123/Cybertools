@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Settings - Cyber Tools</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
@@ -44,8 +44,47 @@ a.row{text-decoration:none;color:#fff}
 .badge.off{background:rgba(255,255,255,.06);color:#aaa;border:1px solid #333}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,140%);z-index:7000;background:rgba(6,18,9,.94);border:1px solid rgba(0,255,65,.65);color:#d8ffe2;padding:13px 20px;border-radius:15px;font-size:.85rem;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.8),0 0 26px rgba(0,255,65,.3);transition:transform .4s cubic-bezier(.22,1,.36,1);max-width:92vw;text-align:center}
 #toast.show{transform:translate(-50%,0)}
+.ownbox{margin:4px 0 12px;background:rgba(0,0,0,.45);border:1px solid rgba(255,215,0,.35);border-radius:14px;padding:6px 14px}
+.ownrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.ownrow:last-child{border-bottom:none}
+.ownrow .lb{flex:none;width:74px;font-size:.7rem;letter-spacing:1.5px;color:#cbb26a;font-weight:800}
+.ownrow .vl{flex:1;min-width:0;font-family:monospace;font-size:.92rem;font-weight:700;color:#ffe98a;word-break:break-all}
+.mini{flex:none;border:1px solid rgba(255,215,0,.5);background:rgba(255,215,0,.08);color:var(--gold);border-radius:10px;padding:8px 11px;font-size:.74rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ownnote{color:#9aa79c;font-size:.74rem;line-height:1.5;padding:10px 0 4px}
 .footer{text-align:center;color:#55665a;font-size:.72rem;letter-spacing:1.5px;margin-top:22px;text-transform:uppercase}
 .footer i{color:var(--accent)}
+
+/* ---- easy-fit polish: compact, big tap targets, no overflow ---- */
+html,body{max-width:100%;overflow-x:hidden}
+body{padding:14px 12px 30px}
+section{border-radius:16px;padding:4px 14px;margin-bottom:12px}
+section.gold{border:1.5px solid rgba(255,215,0,.65);box-shadow:0 0 18px rgba(255,215,0,.12)}
+.sec-title{font-size:.82rem;padding:13px 0 2px}
+.row{gap:11px;padding:13px 0;min-height:56px}
+.row .ic{width:40px;height:40px}
+.row b{font-size:.94rem;overflow-wrap:anywhere}
+.row small{font-size:.76rem;overflow-wrap:anywhere}
+.switch{width:52px;height:30px}
+.switch::after{width:24px;height:24px}
+.switch.on::after{left:25px}
+.btn{min-height:48px;justify-content:center;flex:1 1 140px;text-align:center}
+.btnrow{gap:9px;padding:6px 0 14px}
+.ownbox{border:1.5px solid rgba(255,215,0,.6);background:rgba(255,215,0,.05);padding:4px 12px;margin:6px 0 12px}
+.ownrow{flex-wrap:wrap;gap:8px;padding:12px 0}
+.ownrow .lb{width:100%;font-size:.68rem}
+.ownrow .vl{flex:1 1 120px;font-size:1rem;min-height:24px}
+.mini{min-height:42px;padding:9px 14px;font-size:.8rem}
+#toggleKeyBtn{min-width:46px;justify-content:center}
+.badge{flex:none}
+@media (max-width:360px){
+  body{padding:12px 9px 26px}
+  section{padding:2px 11px}
+  .header h2{font-size:1.08rem;letter-spacing:1.5px}
+  .row .ic{display:none}
+  .btn{flex:1 1 100%}
+  .ownrow .vl{flex-basis:100%}
+  .mini{flex:1;justify-content:center}
+}
 </style>
 <script src="dialog.js"></script></head>
 <body>
@@ -61,7 +100,7 @@ a.row{text-decoration:none;color:#fff}
   <div class="sec-title"><i class="fas fa-bell"></i> NOTIFICATIONS</div>
   <div class="row">
     <span class="ic"><i class="fas fa-bullhorn"></i></span>
-    <div class="tx"><b>App notifications</b><small id="generalState">New tools, offers and updates</small></div>
+    <div class="tx"><b>Notifications</b><small id="generalState">New tools, offers and updates</small></div>
     <button class="switch" id="generalSwitch" aria-label="App notifications on or off"></button>
   </div>
   <div class="row">
@@ -76,8 +115,23 @@ a.row{text-decoration:none;color:#fff}
   <div class="sec-title"><i class="fas fa-crown"></i> VIP MEMBERSHIP</div>
   <div class="row">
     <span class="ic"><i class="fas fa-gem"></i></span>
-    <div class="tx"><b id="vipTitle">VIP status</b><small id="vipDetail">Checking...</small></div>
+    <div class="tx"><b id="vipTitle">My VIP</b><small id="vipDetail">Checking...</small></div>
     <span class="badge off" id="vipBadge">...</span>
+  </div>
+  <div class="ownbox" id="vipOwnBox" style="display:none">
+    <div class="ownrow">
+      <span class="lb">MY USERNAME</span>
+      <span class="vl" id="ownUsername">-</span>
+      <button class="mini" id="copyUserBtn"><i class="fas fa-copy"></i> Copy</button>
+    </div>
+    <div class="ownrow" id="ownKeyRow">
+      <span class="lb">MY VIP KEY</span>
+      <span class="vl" id="ownKey">••••••••</span>
+      <button class="mini" id="toggleKeyBtn" aria-label="Show or hide key"><i class="fas fa-eye"></i></button>
+      <button class="mini" id="copyKeyBtn"><i class="fas fa-copy"></i> Copy</button>
+    </div>
+    <p class="ownnote" id="ownNote" style="display:none">Your key is not saved on this phone yet. Logout and login once more with your username + key, then it will show here.</p>
+    <p class="ownnote">Keep your key secret. Do not share it with anyone.</p>
   </div>
   <div class="btnrow">
     <a class="btn gold" href="plans.html"><i class="fas fa-crown"></i> <span id="plansBtnText">View VIP Plans</span></a>
@@ -179,6 +233,60 @@ a.row{text-decoration:none;color:#fff}
   };
   renderSwitches();
 
+  /* ---- own VIP username + key (saved on this phone at login) ---- */
+  var ownKeyShown = false;
+  function ownData() {
+    if (window.vipOwn) return window.vipOwn();
+    try {
+      var o = JSON.parse(localStorage.getItem("ct_vip_own") || "null");
+      return (o && o.key) ? o : null;
+    } catch (e) { return null; }
+  }
+  function copyText(text, label) {
+    function done() { toast(label + " copied."); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { toast(text); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+  }
+  $("copyUserBtn").onclick = function () {
+    var u = $("ownUsername").textContent.trim();
+    if (u && u !== "-") copyText(u, "Username");
+  };
+  $("copyKeyBtn").onclick = function () {
+    var o = ownData();
+    if (o && o.key) copyText(o.key, "VIP key");
+  };
+  $("toggleKeyBtn").onclick = function () {
+    ownKeyShown = !ownKeyShown;
+    renderOwn();
+  };
+  function renderOwn(active, user) {
+    var box = $("vipOwnBox");
+    if (!active) { box.style.display = "none"; ownKeyShown = false; return; }
+    var o = ownData();
+    box.style.display = "";
+    $("ownUsername").textContent = (o && o.username) || user || "-";
+    if (o && o.key) {
+      $("ownKeyRow").style.display = "";
+      $("ownNote").style.display = "none";
+      $("ownKey").textContent = ownKeyShown ? o.key : "••••••••";
+      $("toggleKeyBtn").innerHTML = ownKeyShown
+        ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+    } else {
+      /* logged in before this feature: username known, key not saved */
+      $("ownKeyRow").style.display = "none";
+      $("ownNote").style.display = "";
+    }
+  }
+
   /* ---- VIP status ---- */
   function renderVip() {
     var active = localStorage.getItem("vip_status") === "active";
@@ -199,17 +307,19 @@ a.row{text-decoration:none;color:#fff}
       }
       $("plansBtnText").textContent = "Renew VIP";
       $("vipLogoutBtn").style.display = "";
+      renderOwn(true, user);
     } else {
       badge.textContent = "FREE"; badge.className = "badge off";
       $("vipTitle").textContent = "VIP not active";
       $("vipDetail").textContent = "Unlock VIP tools with a plan or a VIP key";
       $("plansBtnText").textContent = "View VIP Plans";
       $("vipLogoutBtn").style.display = "none";
+      renderOwn(false, null);
     }
   }
   $("vipLogoutBtn").onclick = function () {
     if (window.vipLogout) window.vipLogout();
-    else ["vip_status", "vip_expiry", "vip_user"].forEach(function (k) { localStorage.removeItem(k); });
+    else ["vip_status", "vip_expiry", "vip_user", "vip_account", "ct_vip_own"].forEach(function (k) { localStorage.removeItem(k); });
     renderVip();
     toast("VIP logged out. Same username + key will unlock again on this phone.");
   };
