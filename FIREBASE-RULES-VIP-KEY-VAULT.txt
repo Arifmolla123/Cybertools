@@ -1,0 +1,31 @@
+VIP KEY দেখার জন্য Firebase Rules আপডেট (একবারই করতে হবে)
+==========================================================
+
+কেন: এখন থেকে নতুন VIP key তৈরি হলে সেটা vip_key_vault নামের
+আলাদা জায়গায় জমা থাকবে, যাতে customer key ভুলে গেলে তুমি
+Admin থেকে দেখে আবার পাঠাতে পারো। এই জায়গাটা শুধু তুমি
+(owner) দেখতে পারবে — team বা অন্য কেউ পারবে না।
+
+কী করতে হবে (নতুন key বানানোর আগেই করো):
+1. Firebase Console খোলো, project: admin-panel-1946a
+2. Realtime Database -> Rules ট্যাবে যাও
+3. নিচের অংশটা rules-এর ভিতরে অন্য node-গুলোর পাশে বসাও
+   (আগের rules মুছবে না, শুধু এই অংশটা যোগ করবে)
+4. Publish বোতামে চাপ দাও
+
+যোগ করার অংশ:
+
+    "vip_key_vault": {
+      ".read": "auth != null && auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2'",
+      ".write": "auth != null && auth.uid === 'b8dcrKTvIBNulKe0FCbPoykmiZX2'"
+    },
+
+মনে রাখবে:
+- পুরোনো key (এই update-এর আগে বানানো) দেখা যাবে না, কারণ
+  সেগুলোর আসল লেখা জমা ছিল না। ওই user-এর জন্য Admin থেকে
+  একবার New Key চাপলেই নতুন key জমা হয়ে যাবে, তারপর থেকে
+  সবসময় দেখতে পারবে।
+- Rules Publish না করে নতুন key বানালে Admin সতর্কবার্তা দেবে
+  যে key জমা হয়নি। তখন আগে Rules Publish করে আবার New Key দাও।
+- পুরো আপডেট করা rules firebase-rules.json ফাইলেও আছে (শুধু
+  তোমার কাছে কপি রাখার জন্য, GitHub-এ আপলোড করতে হবে না)।
