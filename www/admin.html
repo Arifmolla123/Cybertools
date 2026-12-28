@@ -171,7 +171,7 @@
 
     <div id="vipUsersBox" class="hidden">
     <h2 style="margin-top:26px">VIP USERS</h2>
-    <div class="help-box"><b>Main &mdash; use this for customers.</b> Each customer gets a username + key account. You can search, extend time, lock, delete, restore and reset device anytime. VIP Keys (optional tab) is only a one-time key with no username.</div>
+    <div class="help-box"><b>Main &mdash; use this for customers.</b> Each customer gets a username + key account. You can search, extend time, lock, delete, restore and reset device anytime. VIP Keys (optional tab) is only a one-time key with no username. Keys you create from now on are saved owner-only, so you can see and copy a customer key anytime if they forget it.</div>
     <p class="pnote">Owner only. Create a VIP user ID for a customer: username + key + time. The customer logs in with username and key; the ID binds to their device, so nobody else can use it on another phone. You can extend time, lock, delete and restore any ID here. Deleted/locked IDs cannot use VIP tools until you restore them.</p>
     <label>VIP USERNAME</label><input type="text" id="vuName" placeholder="e.g. rahim123">
     <label>DURATION</label><select id="vuDays"><option value="30">1 Month (30 days)</option><option value="90">3 Months (90 days)</option><option value="365">1 Year (365 days)</option><option value="custom">Custom days</option></select>
@@ -804,7 +804,18 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     return out;
   }
   function escHtml(t){return String(t||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  var vkData = {};
+  var vkData = {}, vaultData = {};
+  function vaultIdUser(ukey){ return "user_" + ukey; }
+  function vaultIdKey(hash){ return "key_" + hash; }
+  function saveVault(id, key, username){
+    return db.ref("vip_key_vault/" + id).set({ key: key, username: username || "", updatedAt: Date.now() });
+  }
+  function copyText(v){
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function(){toast("Key copied");});
+    else { var t=document.createElement("textarea"); t.value=v; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("Key copied"); }
+  }
+  function loadVipVault(){ if(!db||!isOwner())return;
+    db.ref("vip_key_vault").on("value",function(sn){ vaultData = sn.val()||{}; renderVipKeys(); renderVipUsers(); },function(){}); }
   function renderVipKeys(val) {
     if (val) vkData = val;
     var box = $("vkList"); if (!box) return;
@@ -812,20 +823,28 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     var q = (($("vkSearch") && $("vkSearch").value) || "").trim().toLowerCase();
     var keys = q ? all.filter(function (h) {
       var r = vkData[h];
-      return ((r.note||"")+" "+(r.days||"")+" days "+(r.used?"used":"unused")).toLowerCase().indexOf(q) !== -1;
+      var vv = vaultData[vaultIdKey(h)] || {}; return ((r.note||"")+" "+(vv.key||"")+" "+(r.days||"")+" days "+(r.used?"used":"unused")).toLowerCase().indexOf(q) !== -1;
     }) : all;
     if ($("vkCount")) $("vkCount").textContent = "Showing " + keys.length + " of " + all.length + " keys";
     if (!keys.length) { box.innerHTML = '<p class="pnote">No keys found.</p>'; return; }
     box.innerHTML = keys.map(function (h) {
       var r = vkData[h];
       var status = r.used ? ("Used" + (r.expiry ? " \u00b7 expires " + new Date(r.expiry).toLocaleDateString() : "")) : "Unused";
+      var vv = vaultData[vaultIdKey(h)] || {};
       return '<div class="vk-row"><span class="vu-dot" style="background:' + (r.used ? "#888" : "#00ff41") + '"></span>' +
         '<span class="meta"><span class="vu-name">' + escHtml(r.note || "(no note)") + '</span>' +
-        '<div class="vu-sub">' + (r.days || "?") + ' days \u00b7 ' + status + ' \u00b7 ' + (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "") + '</div></span>' +
+        '<div class="vu-sub">' + (r.days || "?") + ' days \u00b7 ' + status + ' \u00b7 ' + (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "") + '</div>' +
+        (vv.key ? '<div class="vu-sub" style="color:#00ff41;word-break:break-all">Key: ' + escHtml(vv.key) + '</div>'
+                : '<div class="vu-sub" style="color:#ffb300">Old key not saved (created before this update) \u2014 it cannot be shown.</div>') +
+        '</span>' +
+        (vv.key ? '<button data-vkcopy="' + escHtml(vv.key) + '">Copy Key</button>' : '') +
         (r.used ? '' : '<button data-vkdel="' + h + '">Delete</button>') + '</div>';
     }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-vkcopy]"), function (b) {
+      b.onclick = function () { copyText(b.getAttribute("data-vkcopy")); };
+    });
     Array.prototype.forEach.call(box.querySelectorAll("[data-vkdel]"), function (b) {
-      b.onclick = async function () { if (await ctConfirm("Delete this unused key?")) db.ref("vip_keys/" + b.getAttribute("data-vkdel")).remove().then(function(){toast("Key deleted");}); };
+      b.onclick = async function () { if (await ctConfirm("Delete this unused key?")) { var h=b.getAttribute("data-vkdel"); db.ref("vip_keys/" + h).remove(); db.ref("vip_key_vault/" + vaultIdKey(h)).remove().then(function(){toast("Key deleted");}); } };
     });
   }
   if ($("vkSearch")) $("vkSearch").addEventListener("input", function(){ renderVipKeys(); });
@@ -837,10 +856,12 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (!days || days < 1 || days > 3650) { toast("Enter valid days."); return; }
     var key = randomKey(), note = $("vkNote").value.trim();
     window.sha256Hex(key).then(function (hash) {
-      return db.ref("vip_keys/" + hash).set({ days: days, note: note, createdAt: Date.now(), used: false, ownerUid: auth.currentUser.uid });
-    }).then(function () {
+      return db.ref("vip_keys/" + hash).set({ days: days, note: note, createdAt: Date.now(), used: false, ownerUid: auth.currentUser.uid })
+        .then(function(){ return saveVault(vaultIdKey(hash), key, note || "(one-time key)").then(function(){return true;},function(){return false;}); });
+    }).then(function (saved) {
       $("vkNewKey").value = key; $("vkNew").classList.remove("hidden");
-      $("vkStatus").textContent = "Key generated. Copy it and send to the customer.";
+      $("vkStatus").textContent = saved ? "Key generated and saved. You can see and copy it here anytime (owner only)."
+        : "Key generated, but NOT saved for later viewing. Publish the updated Firebase rules first, then generate a new key.";
     }).catch(function () { $("vkStatus").textContent = "Failed. Check rules/internet."; });
   };
   $("vkCopyBtn").onclick = function () {
@@ -884,7 +905,9 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       return '<div class="vu-row">' + head + '<div class="vu-body">' +
         '<div class="pnote">' + st.txt + ' \u00b7 expiry ' + (r.expiry ? new Date(r.expiry).toLocaleDateString() : "-") +
         ' \u00b7 ' + (st.days > 0 ? st.days + ' days left' : 'no days left') +
-        '<br><span style="color:#ffb300">Key is hidden for security (only a hash is saved). It is shown only when created. Lost it? Tap New Key.</span>' +
+        (function(){ var vv = vaultData[vaultIdUser(k)] || {};
+          return vv.key ? '<br><span style="color:#00ff41;word-break:break-all">Key: ' + escHtml(vv.key) + '</span> <button data-vucopy="' + escHtml(vv.key) + '">Copy Key</button>'
+                        : '<br><span style="color:#ffb300">Old key not saved (created before this update) \u2014 it cannot be shown. Tap New Key to make a saved key.</span>'; })() +
         '<br>Device: ' + escHtml(r.deviceModel || (r.deviceId ? "bound" : "not logged in yet")) +
         (r.lastLoginAt ? ' \u00b7 first login ' + new Date(r.lastLoginAt).toLocaleDateString() : '') + '</div>' +
         '<div class="actions">' +
@@ -903,6 +926,9 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
         vuExpanded[k] = !vuExpanded[k];
         renderVipUsers();
       };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-vucopy]"), function (b) {
+      b.onclick = function () { copyText(b.getAttribute("data-vucopy")); };
     });
     Array.prototype.forEach.call(box.querySelectorAll("[data-vu]"), function (b) {
       b.onclick = async function () {
@@ -928,11 +954,13 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
           if (!(await ctConfirm("Generate a new key? Old key will stop working."))) return;
           var key = randomKey();
           window.sha256Hex(key).then(function (hash) {
-            return vuRef(k).update({ keyHash: hash });
-          }).then(function () {
+            return vuRef(k).update({ keyHash: hash })
+              .then(function(){ return saveVault(vaultIdUser(k), key, r.username || k).then(function(){return true;},function(){return false;}); });
+          }).then(function (saved) {
             $("vuNewKey").value = "Username: " + (r.username || k) + "  Key: " + key;
             $("vuNew").classList.remove("hidden");
-            $("vuStatus").textContent = "New key generated. Copy and send to customer.";
+            $("vuStatus").textContent = saved ? "New key generated and saved. You can see and copy it in this user anytime (owner only)."
+              : "New key generated, but NOT saved for later viewing. Publish the updated Firebase rules first, then tap New Key again.";
             $("vuNew").scrollIntoView({behavior:"smooth",block:"center"});
           }).catch(function(){toast("Failed");});
         }
@@ -966,11 +994,14 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
           expiry: Date.now() + days * 86400000, status: "active",
           deviceId: null, deviceModel: null, lastLoginAt: null,
           ownerUid: auth.currentUser.uid
-        });
-      }).then(function () {
+        }).then(function(){ return saveVault(vaultIdUser(ukey), key, username).then(function(){return true;},function(){return false;}); });
+      }).then(function (saved) {
+        if (saved === null || saved === undefined) return;
         $("vuNewKey").value = "Username: " + username + "  Key: " + key;
         $("vuNew").classList.remove("hidden");
-        $("vuStatus").textContent = "VIP user created. Copy username + key and send to customer. Key will not be shown again."; $("vuNew").scrollIntoView({behavior:"smooth",block:"center"});
+        $("vuStatus").textContent = saved ? "VIP user created. Key is saved \u2014 you can see and copy it in this user anytime (owner only)."
+          : "VIP user created, but key NOT saved for later viewing. Publish the updated Firebase rules first, then tap New Key for this user.";
+        $("vuNew").scrollIntoView({behavior:"smooth",block:"center"});
       });
     }).catch(function () { $("vuStatus").textContent = "Failed. Check rules/internet."; });
   };
@@ -998,7 +1029,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       $("vipKeysBox").classList.toggle("hidden", !isOwner());
       $("vipUsersBox").classList.toggle("hidden", !isOwner());
       $("notifBox").classList.toggle("hidden", !isOwner());
-      if (isOwner()) { loadSettingsAdmin(); loadVipKeys(); loadVipUsers(); loadNotifications(); }
+      if (isOwner()) { loadSettingsAdmin(); loadVipVault(); loadVipKeys(); loadVipUsers(); loadNotifications(); }
       else if (db) { db.ref("notifications").once("value").then(function (sn) { cleanupExpiredNotifications(sn.val() || {}); }).catch(function () {}); }
       $("allToolsTitle").textContent = isOwner() ? "ALL TOOLS" : "MY TOOLS";
       $("allToolsNote").textContent = isOwner()
