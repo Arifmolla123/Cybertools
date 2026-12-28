@@ -125,6 +125,7 @@
     <label>TOOL TYPE</label><select id="gVipType"><option value="normal">Normal</option><option value="vip">VIP</option></select>
     <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:.85rem"><input type="checkbox" id="gPopular"> Show in Popular</label>
     <label>TOOL FILE (.html)</label><input type="file" id="gFile" accept=".html,text/html">
+    <div id="ghWarn" class="hidden" style="background:#3a2400;border:2px solid #ffb300;color:#ffe082;border-radius:12px;padding:14px;margin:12px 0;font-weight:700;line-height:1.5"></div>
     <button class="pbtn" id="ghUploadBtn">Upload to GitHub</button>
     <p class="pstatus" id="ghStatus"></p>
     
@@ -229,7 +230,7 @@ const FIREBASE_CONFIG = {
 };
 const __CT_FALLBACK_TOOLS = [
   {title:"Device Info",desc:"Shows information about your device",icon:"fas fa-microchip",url:"tools/device-info.html",category:"System",order:1,active:true},
-  {title:"News Generator",desc:"Generate news with your own photos",icon:"fas fa-newspaper",url:"tools/news- generetor.html",category:"Web",order:2,active:true,popular:true},
+  {title:"News Generator",desc:"Generate news with your own photos",icon:"fas fa-newspaper",url:"tools/news-generator.html",category:"Web",order:2,active:true,popular:true},
   {title:"Age Calculator",desc:"Calculate exact age and next birthday",icon:"fas fa-calculator",url:"tools/age.html",category:"System",order:3,active:true},
   {title:"Day Finder",desc:"Find which day it was on any date",icon:"fas fa-calendar-day",url:"tools/day-finder.html",category:"System",order:4,active:true},
   {title:"Magic Mirror",desc:"Tap Start camera, wave your hand, and tap for access granted.",icon:"fas fa-magic",url:"tools/fantasi/1.html",category:"Fantastic",order:5,active:true},
@@ -297,8 +298,15 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       return o;
     });
   }
+  function canonToolUrl(u) {
+    var s = String(u || "").trim(), d = s;
+    try { d = decodeURI(s); } catch (e) {}
+    d = d.replace(/\\/g, "/");
+    if (/(^|\/)tools\/news- generetor\.html([?#].*)?$/i.test(d) || /^news- generetor\.html([?#].*)?$/i.test(d)) return "tools/news-generator.html";
+    return s;
+  }
   function remoteByUrl(url) {
-    return remoteTools.filter(function (t) { return t.url === url; })[0] || null;
+    return remoteTools.filter(function (t) { return canonToolUrl(t.url) === canonToolUrl(url); })[0] || null;
   }
   /* Merged admin list: built-in tools (tools.js) + Firebase tools.
      A Firebase entry with the same url wins over the built-in one. */
@@ -308,11 +316,12 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       var r = remoteByUrl(b.url);
       var t = r || b;
       var o = {}; for (var p in t) o[p] = t[p];
+      o.url = b.url;
       o.builtin = true; o.key = r ? r.key : null;
       out.push(o); seen[b.url] = true;
     });
     remoteTools.forEach(function (r) {
-      if (!seen[r.url]) { var o = {}; for (var p in r) o[p] = r[p]; o.builtin = false; out.push(o); }
+      if (!seen[canonToolUrl(r.url)]) { var o = {}; for (var p in r) o[p] = r[p]; o.url = canonToolUrl(r.url); o.builtin = false; out.push(o); }
     });
     return out.sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
   }
@@ -323,7 +332,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (!u) return [];
     if (isOwner()) return mergedTools();
     return remoteTools.filter(function (t) { return t.ownerUid === u.uid; })
-      .map(function (r) { var o = {}; for (var p in r) o[p] = r[p]; o.builtin = false; return o; })
+      .map(function (r) { var o = {}; for (var p in r) o[p] = r[p]; o.url = canonToolUrl(r.url); o.builtin = false; return o; })
       .sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
   }
   function entryFrom(t, changes) {
@@ -331,7 +340,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       title: t.title || "", desc: t.desc || "",
       icon: t.icon || "fas fa-toolbox",
       category: t.category || "General",
-      url: t.url,
+      url: canonToolUrl(t.url),
       order: Number(t.order) || 999,
       active: t.active !== false,
       vip: t.vip === true,
@@ -437,7 +446,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       title: $("fTitle").value.trim(), desc: $("fDesc").value.trim(),
       icon: $("fIcon").value.trim() || "fas fa-toolbox",
       category: $("fCategory").value.trim() || "General",
-      url: $("fUrl").value.trim(),
+      url: canonToolUrl($("fUrl").value.trim()),
       order: Number($("fOrder").value) || 999,
       active: $("fActive").checked,
       vip: $("fVipType").value === "vip",
@@ -478,6 +487,13 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
   /* ===== GitHub tool-file upload (token only on this device) ===== */
   var GH_TOKEN_KEY = "ct_github_token";
   function ghStatus(m) { $("ghStatus").textContent = m; }
+  function ghWarn(m) {
+    var w = $("ghWarn");
+    if (!m) { w.classList.add("hidden"); w.textContent = ""; return; }
+    w.textContent = "\u26A0\uFE0F " + m;
+    w.classList.remove("hidden");
+    w.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   function savedToken() {
     try { return localStorage.getItem(GH_TOKEN_KEY) || ""; } catch (e) { return ""; }
   }
@@ -524,6 +540,15 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (status === 404) return "Upload failed: repo not found for this token. Select only the Cybertools repo when creating the token.";
     return "Upload failed (GitHub error " + status + "). " + ((body && body.message) || "Try again.");
   }
+  $("gFile").addEventListener("change", function () {
+    var f = $("gFile").files && $("gFile").files[0];
+    if (!f) { ghWarn(""); return; }
+    var nm = ghSanitize(f.name);
+    var path = ($("gVipType").value === "vip" ? "tools/vip/" : "tools/") + nm;
+    var taken = remoteByUrl(path) || builtinTools().filter(function (t) { return t.url === path; })[0];
+    if (taken) ghWarn("This file name already exists: " + nm + " (" + path + "). Change the file name before uploading \u2014 upload will be stopped.");
+    else ghWarn("");
+  });
   $("ghUploadBtn").onclick = function () {
     if (!db || !auth || !auth.currentUser) { toast("Please login first"); return; }
     var title = $("gTitle").value.trim();
@@ -536,29 +561,61 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     if (!token) { ghStatus("Add your GitHub token in the GITHUB TOKEN section above first."); return; }
     var filename = ghSanitize(file.name);
     var isVipUpload = $("gVipType").value === "vip";
-    /* VIP tools live in the GitHub tools/vip folder, Normal tools in tools/ */
-    var toolPath = (isVipUpload ? "tools/vip/" : "tools/") + filename;
+    var folder = isVipUpload ? "tools/vip/" : "tools/";
+    var toolPath = folder + filename;
     var ghWasExisting = true;
-    var clashRemote = remoteByUrl(toolPath);
-    var clashBuiltin = builtinTools().filter(function (t) { return t.url === toolPath; })[0];
-    if (!isOwner() && (clashBuiltin || (clashRemote && !canManage(clashRemote)))) {
-      ghStatus("That file name belongs to an owner tool. Rename your file, then upload."); return;
-    }
-    var api = "https://api.github.com/repos/Arifmolla123/Cybertools/contents/" +
-      toolPath.split("/").map(encodeURIComponent).join("/");
     var headers = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" };
+    function ghApi(path) {
+      return "https://api.github.com/repos/Arifmolla123/Cybertools/contents/" +
+        path.split("/").map(encodeURIComponent).join("/");
+    }
+    function ghProbe(path) {
+      return fetch(ghApi(path), { headers: headers }).then(function (r) {
+        if (r.status === 200) return r.json().then(function (j) { return { exists: true, sha: j.sha }; });
+        if (r.status === 404) return { exists: false, sha: null };
+        return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(ghErr(r.status, b)); });
+      });
+    }
+    /* Same tool = an existing entry with this path, manageable by this
+       account, with the same title. Only then may the file be updated
+       in place. Anything else (owner vs team, team vs owner, a built-in
+       tool, or a GitHub file with no entry) blocks the upload entirely:
+       a clear warning is shown and nothing is uploaded or renamed. */
+    function isSameTool(path) {
+      var e = remoteByUrl(path);
+      return !!(e && canManage(e) &&
+        String(e.title || "").trim().toLowerCase() === title.toLowerCase());
+    }
+    function nameTaken(path) {
+      if (remoteByUrl(path)) return true;
+      return builtinTools().some(function (t) { return t.url === path; });
+    }
+    function checkNameFree() {
+      /* Collision = stop. No auto-rename, no overwrite, no upload. */
+      if (nameTaken(toolPath) && !isSameTool(toolPath)) {
+        return Promise.resolve({ blocked: true });
+      }
+      return ghProbe(toolPath).then(function (res) {
+        if (!res.exists) return { blocked: false, sha: null };
+        if (isSameTool(toolPath)) return { blocked: false, sha: res.sha };
+        return { blocked: true };
+      });
+    }
     var btn = $("ghUploadBtn"); btn.disabled = true; btn.textContent = "Uploading...";
-    ghStatus("Uploading " + filename + " to GitHub (" + toolPath + ")...");
+    ghStatus("Checking the file name on GitHub...");
     file.arrayBuffer().then(function (buf) {
       var content = ghB64(buf);
-      return fetch(api, { headers: headers }).then(function (r) {
-        if (r.status === 200) return r.json().then(function (j) { return j.sha; });
-        if (r.status === 404) return null;
-        return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(ghErr(r.status, b)); });
-      }).then(function (sha) {
+      return checkNameFree().then(function (chk) {
+        if (chk.blocked) {
+          ghWarn("This file name already exists: " + filename + " (" + toolPath + "). Upload stopped \u2014 nothing was uploaded and the existing file was not touched. Change the file name, then upload again.");
+          ghStatus("Upload stopped: " + filename + " already exists. Change the file name first.");
+          throw new Error("__gh_blocked__");
+        }
+        ghWarn("");
+        ghStatus("Uploading " + filename + " to GitHub (" + toolPath + ")...");
         var payload = { message: "Add tool " + title + " via app admin", content: content };
-        if (sha) payload.sha = sha;
-        return fetch(api, { method: "PUT", headers: headers, body: JSON.stringify(payload) });
+        if (chk.sha) payload.sha = chk.sha;
+        return fetch(ghApi(toolPath), { method: "PUT", headers: headers, body: JSON.stringify(payload) });
       }).then(function (r) {
         if (r.status === 200 || r.status === 201) return;
         return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(ghErr(r.status, b)); });
@@ -579,12 +636,14 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       entry.ownerEmail = existing && existing.ownerEmail ? existing.ownerEmail : auth.currentUser.email;
       return (existing ? db.ref("tools/" + existing.key) : db.ref("tools").push()).set(entry);
     }).then(function () {
+      ghWarn("");
       ghStatus("Done. File uploaded to GitHub at " + toolPath + " and the tool is now in the app. It opens from the website until the next APK bundles it inside.");
       toast("Tool uploaded to GitHub");
       if (!ghWasExisting) notifyNewTool(title);
       $("gTitle").value = ""; $("gDesc").value = ""; $("gIcon").value = "";
       $("gCategory").value = ""; $("gFile").value = ""; $("gVipType").value = "normal";
     }).catch(function (e) {
+      if (e && e.message === "__gh_blocked__") return;
       ghStatus(e && e.message ? e.message : "Upload failed. Check internet and token, then try again.");
     }).then(function () { btn.disabled = false; btn.textContent = "Upload to GitHub"; });
   };
