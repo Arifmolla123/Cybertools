@@ -440,7 +440,7 @@ const FIREBASE_CONFIG = {
 const TOOL_BASE = "https://arifmolla123.github.io/Cybertools/";
 const __CT_FALLBACK_TOOLS = [
   {title:"Device Info",desc:"Shows information about your device",icon:"fas fa-microchip",url:"tools/device-info.html",category:"System",order:1,active:true},
-  {title:"News Generator",desc:"Generate news with your own photos",icon:"fas fa-newspaper",url:"tools/news- generetor.html",category:"Web",order:2,active:true,popular:true},
+  {title:"News Generator",desc:"Generate news with your own photos",icon:"fas fa-newspaper",url:"tools/news-generator.html",category:"Web",order:2,active:true,popular:true},
   {title:"Age Calculator",desc:"Calculate exact age and next birthday",icon:"fas fa-calculator",url:"tools/age.html",category:"System",order:3,active:true},
   {title:"Day Finder",desc:"Find which day it was on any date",icon:"fas fa-calendar-day",url:"tools/day-finder.html",category:"System",order:4,active:true},
   {title:"Magic Mirror",desc:"Tap Start camera, wave your hand, and tap for access granted.",icon:"fas fa-magic",url:"tools/fantasi/1.html",category:"Fantastic",order:5,active:true},
@@ -462,9 +462,16 @@ const __CT_FALLBACK_CATEGORIES = [
   {name:"Web",icon:"fas fa-code"},
   {name:"System",icon:"fas fa-terminal"}
 ];
-window.__CT_LOCAL_TOOLS = ["tools/age.html","tools/appname.html","tools/bmi.html","tools/cyber-news.html","tools/day-finder.html","tools/device-info.html","tools/fantasi/1.html","tools/linuxcmd.html","tools/news- generetor.html","tools/qr-tool.html","tools/shortcut-hub.html","tools/style-name.html","tools/url-shortner.html","tools/yt thumblain.html"];
+window.__CT_LOCAL_TOOLS = ["tools/age.html","tools/appname.html","tools/bmi.html","tools/cyber-news.html","tools/day-finder.html","tools/device-info.html","tools/fantasi/1.html","tools/linuxcmd.html","tools/news-generator.html","tools/qr-tool.html","tools/shortcut-hub.html","tools/style-name.html","tools/url-shortner.html","tools/yt thumblain.html"];
+window.__ctCanonToolUrl = function (u) {
+  var s = String(u || "").trim(), d = s;
+  try { d = decodeURI(s); } catch (e) {}
+  d = d.replace(/\\/g, "/");
+  if (/(^|\/)tools\/news- generetor\.html([?#].*)?$/i.test(d) || /^news- generetor\.html([?#].*)?$/i.test(d)) return "tools/news-generator.html";
+  return s;
+};
 window.__ctResolve = function (u) {
-  u = String(u || "").trim();
+  u = window.__ctCanonToolUrl(u);
   if (!u || /^(https?:|javascript:|#|mailto:|tel:)/i.test(u)) return u;
   var path = u.replace(/^\/+/, "");
   if (["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html","chat.html","profile.html","about.html","contact.html","dev-info.html","join-channel.html","settings.html"].indexOf(path) !== -1) return path;
@@ -497,14 +504,18 @@ window.__ctSafeIcon = function (i) {
     var out = [], seen = {};
     hardcodedTools.forEach(function (b, i) {
       var r = null;
-      (remote || []).forEach(function (t) { if (t && t.url === b.url) r = t; });
+      (remote || []).forEach(function (t) { if (t && window.__ctCanonToolUrl(t.url) === b.url) r = t; });
       var t = r || b, o = {};
       for (var p in t) o[p] = t[p];
+      o.url = b.url;
       if (o.order == null) o.order = i + 1;
       out.push(o); seen[b.url] = true;
     });
     (remote || []).forEach(function (t) {
-      if (t && t.title && t.url && !seen[t.url]) out.push(t);
+      if (t && t.title && t.url && !seen[window.__ctCanonToolUrl(t.url)]) {
+        var o = {}; for (var p in t) o[p] = t[p];
+        o.url = window.__ctCanonToolUrl(t.url); out.push(o);
+      }
     });
     return out;
   };
@@ -583,11 +594,11 @@ window.__ctSafeIcon = function (i) {
     var favListEl = document.getElementById("favList");
     if (!section || !favListEl || !window.CTFav) return;
     var favUrls = {};
-    window.CTFav.list().forEach(function (f) { favUrls[f.url] = true; });
+    window.CTFav.list().forEach(function (f) { favUrls[window.__ctCanonToolUrl(f.url)] = true; });
     // Match by url against current merged list: deleted/hidden tools are
     // skipped, title/icon always come from the current list.
     var favTools = allTools.filter(function (t) {
-      return t && t.active !== false && t.title && t.url && t.vip !== true && favUrls[t.url];
+      return t && t.active !== false && t.title && t.url && t.vip !== true && favUrls[window.__ctCanonToolUrl(t.url)];
     }).slice().sort(function (a, b) { return (Number(a.order) || 999) - (Number(b.order) || 999); });
     if (!favTools.length) { section.style.display = "none"; favListEl.innerHTML = ""; return; }
     section.style.display = "";
@@ -750,22 +761,29 @@ window.__ctSafeIcon = function (i) {
     else { await ctAlert("Premium tool. Unlock VIP first."); window.checkVipAccess(); }
   };
 
-  // ---- Share ----
+  // ---- Share: send the app file itself, not a web link ----
   window.shareApp = function () {
-    var link = "https://cybertools12.netlify.app/share-app.html";
-    var text = "Download Cyber Tools — all hacking tools in one place:";
+    if (window.AndroidShare && AndroidShare.shareApp) {
+      AndroidShare.shareApp();
+      return;
+    }
+    var link = "https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk";
+    var text = "Download Cyber Tools app:";
+    if (navigator.share) {
+      navigator.share({ title: "Cyber Tools", text: text, url: link }).catch(function () {});
+      return;
+    }
     var modal = document.createElement("div");
     modal.id = "shareModal";
     modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:10000;display:flex;justify-content:center;align-items:center;padding:20px;";
     modal.innerHTML =
       '<div style="background:#1a1a1a;border-radius:25px;max-width:320px;width:100%;padding:20px;text-align:center;border:1px solid #00ff41;">' +
-      '<h3 style="color:#00ff41;margin-bottom:15px;"><i class="fas fa-share-alt"></i> Share</h3>' +
+      '<h3 style="color:#00ff41;margin-bottom:15px;"><i class="fas fa-share-alt"></i> Share App</h3>' +
       '<div style="display:flex;justify-content:space-around;margin:20px 0;">' +
       '<a href="https://wa.me/?text=' + encodeURIComponent(text + " " + link) + '" target="_blank" style="background:#25D366;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:white;text-decoration:none;"><i class="fab fa-whatsapp"></i></a>' +
-      '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link) + '" target="_blank" style="background:#1877F2;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:white;text-decoration:none;"><i class="fab fa-facebook-f"></i></a>' +
       '<a href="https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text) + '" target="_blank" style="background:#0088cc;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:white;text-decoration:none;"><i class="fab fa-telegram-plane"></i></a>' +
       '</div>' +
-      '<input type="text" value="' + link + '" readonly style="width:100%;padding:8px;background:#000;border:1px solid #444;border-radius:8px;color:#fff;text-align:center;margin-bottom:8px;">' +
+      '<input type="text" value="' + link + '" readonly style="width:100%;padding:8px;background:#000;border:1px solid #444;border-radius:8px;color:#fff;text-align:center;margin-bottom:8px;font-size:11px;">' +
       '<button onclick="navigator.clipboard.writeText(\'' + link + '\');ctAlert(\'Copied!\')" style="background:#444;border:none;padding:6px 14px;border-radius:20px;color:#fff;cursor:pointer;"><i class="fas fa-copy"></i> Copy</button><br>' +
       '<button onclick="document.getElementById(\'shareModal\').remove()" style="background:none;border:none;color:#aaa;margin-top:12px;cursor:pointer;">Close</button>' +
       '</div>';

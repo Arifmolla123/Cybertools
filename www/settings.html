@@ -235,7 +235,11 @@ a.row{text-decoration:none;color:#fff}
 
   /* ---- share ---- */
   $("shareBtn").onclick = function () {
-    var link = "https://cybertools12.netlify.app/share-app.html";
+    if (window.AndroidShare && AndroidShare.shareApp) {
+      AndroidShare.shareApp();
+      return;
+    }
+    var link = "https://github.com/Arifmolla123/Cybertools/releases/latest/download/CyberTools.apk";
     var text = "Download Cyber Tools - all tools in one app:";
     if (navigator.share) {
       navigator.share({ title: "Cyber Tools", text: text, url: link }).catch(function () {});
