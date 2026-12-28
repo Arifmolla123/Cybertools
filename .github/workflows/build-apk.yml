@@ -125,6 +125,11 @@ jobs:
           if [ -f "android-overrides/styles.xml" ]; then
             cp android-overrides/styles.xml android/app/src/main/res/values/styles.xml
           fi
+          # FileProvider paths for sharing the app file itself
+          mkdir -p android/app/src/main/res/xml
+          if [ -f "android-overrides/share_file_paths.xml" ]; then
+            cp android-overrides/share_file_paths.xml android/app/src/main/res/xml/share_file_paths.xml
+          fi
 
       - name: Update Android Manifest
         run: |
@@ -162,8 +167,21 @@ jobs:
           )
           if "NotificationCheckReceiver" not in x and "</application>" in x:
               x = x.replace("</application>", receivers + "    </application>", 1)
-              m.write_text(x)
+          # FileProvider so Share App can send the CyberTools.apk file itself
+          if "sharefileprovider" not in x and "</application>" in x:
+              provider = (
+                  '        <provider android:name="androidx.core.content.FileProvider"\n'
+                  '            android:authorities="${applicationId}.sharefileprovider"\n'
+                  '            android:exported="false"\n'
+                  '            android:grantUriPermissions="true">\n'
+                  '            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"\n'
+                  '                android:resource="@xml/share_file_paths" />\n'
+                  '        </provider>\n'
+              )
+              x = x.replace("</application>", provider + "    </application>", 1)
+          m.write_text(x)
           print("receivers added:", "NotificationCheckReceiver" in m.read_text())
+          print("share provider added:", "sharefileprovider" in m.read_text())
           PYEOF
 
       - name: Update Gradle Variables
