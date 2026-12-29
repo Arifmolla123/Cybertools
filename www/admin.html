@@ -804,18 +804,25 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     return out;
   }
   function escHtml(t){return String(t||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  var vkData = {}, vaultData = {};
+  var vkData = {}, vaultData = {}, vaultState = "loading";
   function vaultIdUser(ukey){ return "user_" + ukey; }
   function vaultIdKey(hash){ return "key_" + hash; }
   function saveVault(id, key, username){
-    return db.ref("vip_key_vault/" + id).set({ key: key, username: username || "", updatedAt: Date.now() });
+    vaultData[id] = { key: key, username: username || "", updatedAt: Date.now() };
+    renderVipKeys(); renderVipUsers();
+    return db.ref("vip_key_vault/" + id).set(vaultData[id]).then(function(){ vaultState="ok"; renderVipKeys(); renderVipUsers(); },function(e){ vaultState="denied"; renderVipKeys(); renderVipUsers(); throw e; });
+  }
+  function vaultNote(){
+    if (vaultState === "denied") return '<div class="vu-sub" style="color:#ff5252;font-weight:700">Key vault blocked: publish the vip_key_vault Firebase rules first (owner only), then tap New Key.</div>';
+    if (vaultState === "loading") return '<div class="vu-sub" style="color:#ffb300">Loading saved keys...</div>';
+    return '';
   }
   function copyText(v){
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function(){toast("Key copied");});
     else { var t=document.createElement("textarea"); t.value=v; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("Key copied"); }
   }
   function loadVipVault(){ if(!db||!isOwner())return;
-    db.ref("vip_key_vault").on("value",function(sn){ vaultData = sn.val()||{}; renderVipKeys(); renderVipUsers(); },function(){}); }
+    db.ref("vip_key_vault").on("value",function(sn){ vaultState="ok"; vaultData = sn.val()||{}; renderVipKeys(); renderVipUsers(); },function(){ vaultState="denied"; renderVipKeys(); renderVipUsers(); }); }
   function renderVipKeys(val) {
     if (val) vkData = val;
     var box = $("vkList"); if (!box) return;
@@ -827,7 +834,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     }) : all;
     if ($("vkCount")) $("vkCount").textContent = "Showing " + keys.length + " of " + all.length + " keys";
     if (!keys.length) { box.innerHTML = '<p class="pnote">No keys found.</p>'; return; }
-    box.innerHTML = keys.map(function (h) {
+    box.innerHTML = vaultNote() + keys.map(function (h) {
       var r = vkData[h];
       var status = r.used ? ("Used" + (r.expiry ? " \u00b7 expires " + new Date(r.expiry).toLocaleDateString() : "")) : "Unused";
       var vv = vaultData[vaultIdKey(h)] || {};
@@ -893,7 +900,7 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     });
     if ($("vuCount")) $("vuCount").textContent = "Showing " + keys.length + " of " + all.length + " VIP users \u00b7 tap a user to open actions";
     if (!keys.length) { box.innerHTML = '<p class="pnote">No VIP users found.</p>'; return; }
-    box.innerHTML = keys.map(function (k) {
+    box.innerHTML = vaultNote() + keys.map(function (k) {
       var r = vuData[k], st = vuStatus(r), open = !!vuExpanded[k];
       var daysTxt = st.days > 0 ? st.days + "d left" : "0d";
       var head = '<button type="button" class="vu-head" data-vutoggle="' + escHtml(k) + '">' +
