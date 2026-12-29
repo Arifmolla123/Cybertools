@@ -257,6 +257,28 @@ body{touch-action:pan-y;overscroll-behavior-y:contain}
 body.lite .trending-card::before,body.lite .trending-card.ct-inview::before{animation:none;opacity:0}
 body.lite .crown-wrap .ring,body.lite .crown-wrap i,body.lite .hero-status i{animation:none}
 body.lite .trending-card{box-shadow:none}
+
+/* ===== Compact banner + fitted 2-column cards (2026-12-29) ===== */
+.container{padding:14px 14px 20px}
+.vip-hero{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:11px;align-items:center;text-align:left;padding:10px 13px;margin-bottom:14px;border-radius:14px;box-shadow:0 0 12px rgba(255,215,0,.12)}
+.crown-wrap{grid-row:1/3;width:38px;height:38px;margin:0}
+.crown-wrap .r2{inset:5px}
+.crown-wrap i{font-size:1.05rem;animation:none}
+.vip-hero h2{font-size:.95rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vip-hero p{font-size:.68rem;line-height:1.35;margin-top:1px}
+.section-title{margin-bottom:10px}
+.trending-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-bottom:16px}
+.trending-card{min-width:0;min-height:0;aspect-ratio:1/1.02;justify-content:flex-start;padding:16px 8px 12px;border-radius:15px;contain:none;content-visibility:visible;box-shadow:0 0 8px rgba(255,215,0,.12)}
+.trending-card .icon-box{width:46px;height:46px;margin:2px auto 8px;font-size:1.25rem;border-radius:12px}
+.tool-info{min-width:0}
+.tool-info h3{font-size:clamp(.78rem,3.6vw,.88rem);line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
+.tool-info p{font-size:.66rem;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px}
+.vip-badge{font-size:.55rem;padding:2px 7px;white-space:nowrap}
+.trending-card .fav-btn{top:8px;right:8px;width:34px;height:34px;min-width:34px;padding:0;display:flex;align-items:center;justify-content:center}
+.lock-icon,.arrow-right{top:12px;left:11px;font-size:.85rem}
+.trending-card.ct-inview::before{animation-duration:5.2s}
+.empty-vip{padding:26px 16px}
+.empty-vip i{font-size:1.7rem;margin-bottom:8px}
 </style>
 <script src="dialog.js"></script></head>
 <body>
@@ -287,12 +309,13 @@ const FIREBASE_CONFIG = {
   appId: "1:78923664766:web:e599e323cca341ab14772f"
 };
 const TOOL_BASE = "https://arifmolla123.github.io/Cybertools/";
-window.__CT_LOCAL_TOOLS = ["tools/age.html","tools/appname.html","tools/bmi.html","tools/cyber-news.html","tools/day-finder.html","tools/device-info.html","tools/fantasi/1.html","tools/linuxcmd.html","tools/news- generetor.html","tools/qr-tool.html","tools/shortcut-hub.html","tools/style-name.html","tools/url-shortner.html","tools/yt thumblain.html"];
-function resolveUrl(u){u=String(u||"").trim();if(!u||/^(https?:|javascript:|#|mailto:|tel:)/i.test(u))return u;var path=u.replace(/^\/+/, "");if(["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html"].indexOf(path)!==-1)return path;if(window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path))!==-1)return encodeURI(path);return TOOL_BASE+encodeURI(path);}
+window.__CT_LOCAL_TOOLS = ["tools/age.html","tools/appname.html","tools/bmi.html","tools/cyber-news.html","tools/day-finder.html","tools/device-info.html","tools/fantasi/1.html","tools/linuxcmd.html","tools/news-generator.html","tools/qr-tool.html","tools/shortcut-hub.html","tools/style-name.html","tools/url-shortner.html","tools/yt thumblain.html"];
+function canonToolUrl(u){var s=String(u||"").trim(),d=s;try{d=decodeURI(s);}catch(e){}d=d.replace(/\\/g,"/");if(/(^|\/)tools\/news- generetor\.html([?#].*)?$/i.test(d)||/^news- generetor\.html([?#].*)?$/i.test(d))return "tools/news-generator.html";return s;}
+function resolveUrl(u){u=canonToolUrl(u);if(!u||/^(https?:|javascript:|#|mailto:|tel:)/i.test(u))return u;var path=u.replace(/^\/+/, "");if(["index.html","admin.html","popular.html","vip-tools.html","plans.html","payment.html","vip-status.html","favorites.html"].indexOf(path)!==-1)return path;if(window.__CT_LOCAL_TOOLS.indexOf(decodeURI(path))!==-1)return encodeURI(path);return TOOL_BASE+encodeURI(path);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function safeIcon(i){var v=String(i||"").trim();return /^[a-z0-9\- ]+$/i.test(v)&&v?v:"fas fa-toolbox";}
 var builtin=(window.TOOLS&&window.TOOLS.length)?window.TOOLS:[];
-function mergeTools(remote){var out=[],seen={};builtin.forEach(function(b,i){var r=null;(remote||[]).forEach(function(t){if(t&&t.url===b.url)r=t;});var t=r||b,o={};for(var p in t)o[p]=t[p];if(o.order==null)o.order=i+1;out.push(o);seen[b.url]=true;});(remote||[]).forEach(function(t){if(t&&t.title&&t.url&&!seen[t.url])out.push(t);});return out;}
+function mergeTools(remote){var out=[],seen={};builtin.forEach(function(b,i){var r=null;(remote||[]).forEach(function(t){if(t&&canonToolUrl(t.url)===b.url)r=t;});var t=r||b,o={};for(var p in t)o[p]=t[p];o.url=b.url;if(o.order==null)o.order=i+1;out.push(o);seen[b.url]=true;});(remote||[]).forEach(function(t){if(t&&t.title&&t.url&&!seen[canonToolUrl(t.url)]){var o={};for(var p in t)o[p]=t[p];o.url=canonToolUrl(t.url);out.push(o);}});return out;}
 function card(t,i){var vip=t.vip===true;var locked=vip&&localStorage.getItem("vip_status")!=="active";var delay=Math.min((i||0)*0.09,0.9).toFixed(2);return '<div class="trending-card'+(vip?' vip-card':'')+'" style="animation-delay:'+delay+'s'+(vip?','+delay+'s':'')+'" data-url="'+esc(t.url)+'" data-vip="'+(vip?'1':'')+'"><div class="icon-box"><i class="'+safeIcon(t.icon)+'"></i></div><div class="tool-info"><h3>'+esc(t.title)+(vip?' <span class="vip-badge"><i class="fas fa-crown"></i> VIP</span>':'')+'</h3><p>'+esc(t.desc)+'</p></div>'+(window.CTFav?window.CTFav.heartHTML(t):'')+(locked?'<i class="fas fa-lock lock-icon"></i>':'<i class="fas fa-chevron-right arrow-right"></i>')+'</div>';}
 var lastRemote=[];
 function render(remote){lastRemote=remote||[];
@@ -335,7 +358,7 @@ window.submitModalKey=function(){
  legacyVip();
  async function legacyVip(){
  var validKey=btoa(nameInput.toLowerCase()+"ARIF_KING_786").substring(0,10).toUpperCase();
- if(keyInput.toUpperCase()===validKey){localStorage.setItem("vip_status","active");localStorage.setItem("vip_user",nameInput);await ctAlert("Access Granted!");document.getElementById("vipModal").remove();render(lastRemote);return;}
+ if(keyInput.toUpperCase()===validKey){localStorage.setItem("vip_status","active");localStorage.setItem("vip_user",nameInput);if(window.vipSaveOwn)window.vipSaveOwn(nameInput,keyInput);await ctAlert("Access Granted!");document.getElementById("vipModal").remove();render(lastRemote);return;}
  if(window.activateVipKey){window.activateVipKey(null,keyInput,nameInput).then(async function(r){if(r.ok){await ctAlert("Access Granted! VIP valid until "+new Date(r.expiry).toLocaleDateString());document.getElementById("vipModal").remove();render(lastRemote);}else ctAlert(r.error);});}
  else ctAlert("Invalid Key!");
  }
