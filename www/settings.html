@@ -141,7 +141,12 @@ section{box-shadow:0 10px 30px rgba(0,0,0,.35)}
       <button class="mini" id="toggleKeyBtn" aria-label="Show or hide key"><i class="fas fa-eye"></i></button>
       <button class="mini" id="copyKeyBtn"><i class="fas fa-copy"></i> Copy</button>
     </div>
-    <p class="ownnote" id="ownNote" style="display:none">Your key is not saved on this phone yet. Logout and login once more with your username + key, then it will show here.</p>
+    <p class="ownnote" id="ownNote" style="display:none">Your key is not saved on this phone yet. Enter your VIP key once below to save and show it here.</p>
+    <div class="ownrow" id="ownSaveRow" style="display:none">
+      <span class="lb">ENTER KEY</span>
+      <input class="vl" id="ownKeyInput" type="text" placeholder="VIP Key" style="background:#000;border:1px solid rgba(255,215,0,.5);border-radius:10px;padding:10px 12px;color:#ffe98a;outline:none">
+      <button class="mini" id="ownSaveBtn">Save Key</button>
+    </div>
     <p class="ownnote">Keep your key secret. Do not share it with anyone.</p>
   </div>
   <div class="btnrow">
@@ -195,7 +200,7 @@ section{box-shadow:0 10px 30px rgba(0,0,0,.35)}
 
 <script src="notifications.js"></script>
 <script src="app-version.js?v=3"></script>
-<script src="vip-key.js"></script>
+<script src="vip-key.js?v=4"></script>
 <script>
 (function () {
   "use strict";
@@ -282,12 +287,14 @@ section{box-shadow:0 10px 30px rgba(0,0,0,.35)}
   function renderOwn(active, user) {
     var box = $("vipOwnBox");
     var o = ownData();
-    if (!active && !o) { box.style.display = "none"; ownKeyShown = false; return; }
+    box.style.display = "";
+    if (!active && !o) { $("ownUsername").textContent = user || "-"; $("ownKeyRow").style.display="none"; $("ownNote").style.display=""; $("ownNote").textContent="VIP is not active on this phone. Login with your username + key (Activate / Status below), then your key will show here."; $("ownSaveRow").style.display="none"; return; }
     box.style.display = "";
     $("ownUsername").textContent = (o && o.username) || user || "-";
     if (o && o.key) {
       $("ownKeyRow").style.display = "";
       $("ownNote").style.display = "none";
+      $("ownSaveRow").style.display = "none";
       $("ownKey").textContent = ownKeyShown ? o.key : "••••••••";
       $("toggleKeyBtn").innerHTML = ownKeyShown
         ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
@@ -295,8 +302,21 @@ section{box-shadow:0 10px 30px rgba(0,0,0,.35)}
       /* logged in before this feature: username known, key not saved */
       $("ownKeyRow").style.display = "none";
       $("ownNote").style.display = "";
+      $("ownSaveRow").style.display = "";
     }
   }
+  $("ownSaveBtn").onclick = function () {
+    var user = localStorage.getItem("vip_user") || $("ownUsername").textContent.trim();
+    var key = $("ownKeyInput").value.trim();
+    if (!user || user === "-" || !key) { toast("Enter your VIP key."); return; }
+    if (!window.vipLogin) { toast("Check internet and try again."); return; }
+    $("ownSaveBtn").disabled = true;
+    window.vipLogin(null, user, key).then(function (r) {
+      $("ownSaveBtn").disabled = false;
+      if (r.ok) { toast("Key saved. Now you can see it here."); renderVip(); }
+      else toast(r.error || "Wrong key.");
+    });
+  };
 
   /* ---- VIP status ---- */
   function renderVip() {
