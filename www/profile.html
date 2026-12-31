@@ -14,10 +14,10 @@
         header a { color: var(--accent); font-size: 1.3rem; margin-right: 20px; text-decoration: none; }
         header h2 { font-size: 1.2rem; letter-spacing: 1px; }
 
-        .profile-container { padding: 30px 20px; text-align: center; max-width: 400px; margin: 0 auto; }
+        .profile-container { padding: 28px 20px 24px; text-align: center; max-width: 400px; margin: 22px auto; background:linear-gradient(180deg,rgba(255,215,0,.07),rgba(0,255,65,.04)); border:1px solid rgba(255,215,0,.35); border-radius:24px; box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 24px rgba(255,215,0,.10); width:calc(100% - 32px); }
         
-        .avatar-wrapper { position: relative; width: 110px; height: 110px; margin: 0 auto 20px; }
-        .avatar-preview { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); background: #111; }
+        .avatar-wrapper { position: relative; width: 126px; height: 126px; margin: 0 auto 20px; padding:5px; border-radius:50%; background:conic-gradient(from 210deg,#ffe45e,#ffd700,#b8860b,#fff3a6,#ffd700,#ffe45e); box-shadow:0 0 0 4px rgba(255,215,0,.15),0 0 30px rgba(255,215,0,.45); } .avatar-wrapper.regular{background:conic-gradient(from 210deg,#69ff8f,#00ff41,#008f2a,#c9ffd6,#00ff41);box-shadow:0 0 0 4px rgba(0,255,65,.12),0 0 24px rgba(0,255,65,.35)}
+        .avatar-preview { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #000; background: #111; display:block; }
         .file-input-label { position: absolute; bottom: 0; right: 0; background: var(--accent); color: #000; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid #000; font-size: 0.9rem; }
         #imageInput { display: none; }
 
@@ -29,7 +29,7 @@
         .input-group input { width: 100%; background: var(--card); border: 1px solid #222; padding: 12px 15px; border-radius: 12px; color: #fff; font-size: 1rem; outline: none; transition: 0.3s; text-align: center; }
         .input-group input:focus { border-color: var(--accent); }
 
-        .lock-msg { font-size: 0.75rem; color: var(--red); margin-top: 8px; display: none; text-align: center; font-weight: bold; font-family: monospace; }
+        .lock-msg { font-size: 0.82rem; color: #ffd76a; background:rgba(255,215,0,.08); border:1px solid rgba(255,215,0,.35); border-radius:12px; padding:10px 12px; margin-top:10px; display: none; text-align: center; font-weight: 600; line-height:1.5; }
 
         .save-btn { width: 100%; background: var(--accent); color: #000; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.3s; margin-top: 10px; }
         .save-btn:hover { background: #00cc33; transform: translateY(-1px); }
@@ -46,7 +46,7 @@
     </header>
 
     <div class="profile-container">
-        <div class="avatar-wrapper">
+        <div class="avatar-wrapper regular">
             <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" id="avatar" class="avatar-preview" alt="Avatar">
             <label for="imageInput" class="file-input-label">
                 <i class="fas fa-camera"></i>
@@ -81,7 +81,7 @@
             let badge = document.getElementById('statusBadge');
             if (vipStatus === 'active') {
                 badge.innerText = "⚡ VIP MEMBER";
-                badge.classList.add('vip');
+                badge.classList.add('vip'); document.querySelector('.avatar-wrapper').classList.remove('regular');
             }
 
             checkNameLock();
@@ -107,10 +107,10 @@
 
                     nameInput.disabled = true;
                     saveBtn.disabled = true;
-                    nameInput.style.color = "var(--red)";
-                    nameInput.style.borderColor = "var(--red)";
+                    nameInput.style.color = "#fff";
+                    nameInput.style.borderColor = "rgba(255,215,0,.55)";
 
-                    lockNotice.innerHTML = `<i class="fas fa-lock"></i> Locked! Change allowed after ${days}d ${hours}h ${minutes}m`;
+                    lockNotice.innerHTML = `<i class="fas fa-clock"></i> You can change your name again in ${days} day${days===1?"":"s"} ${hours} hour${hours===1?"":"s"}.`;
                     lockNotice.style.display = "block";
                 } else {
                     nameInput.disabled = false;
@@ -145,7 +145,7 @@
             localStorage.setItem('user_profile_image', avatarSrc);
             localStorage.setItem('name_last_saved_time', new Date().getTime().toString());
 
-            await ctAlert("Profile Updated Successfully! Name locked for 1 week.");
+            await ctAlert("Profile saved! You can change your name again after 7 days.");
             
             checkNameLock();
             

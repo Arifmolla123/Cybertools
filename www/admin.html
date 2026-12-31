@@ -217,7 +217,7 @@
 </main>
 <div id="toast"></div>
 <script src="tools.js"></script>
-<script src="vip-key.js"></script>
+<script src="vip-key.js?v=4"></script>
 <script>
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDS2PkxK-i6I8ayI-l_f5XctS8YG1mbbI0",
@@ -807,13 +807,16 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
   var vkData = {}, vaultData = {}, vaultState = "loading";
   function vaultIdUser(ukey){ return "user_" + ukey; }
   function vaultIdKey(hash){ return "key_" + hash; }
+  function vaultBackupSave(){ try{ localStorage.setItem("ct_vault_backup", JSON.stringify(vaultData)); }catch(e){} }
+  function vaultBackupLoad(){ try{ var b=JSON.parse(localStorage.getItem("ct_vault_backup")||"{}"); for(var k in b){ if(!vaultData[k]) vaultData[k]=b[k]; } }catch(e){} }
   function saveVault(id, key, username){
     vaultData[id] = { key: key, username: username || "", updatedAt: Date.now() };
+    vaultBackupSave();
     renderVipKeys(); renderVipUsers();
     return db.ref("vip_key_vault/" + id).set(vaultData[id]).then(function(){ vaultState="ok"; renderVipKeys(); renderVipUsers(); },function(e){ vaultState="denied"; renderVipKeys(); renderVipUsers(); throw e; });
   }
   function vaultNote(){
-    if (vaultState === "denied") return '<div class="vu-sub" style="color:#ff5252;font-weight:700">Key vault blocked: publish the vip_key_vault Firebase rules first (owner only), then tap New Key.</div>';
+    if (vaultState === "denied") return '<div class="vu-sub" style="color:#ff5252;font-weight:700">\u26a0 Firebase rules blocked: keys below are saved on THIS phone only. Publish vip_key_vault rules (owner only) so keys save in Firebase too.</div>';
     if (vaultState === "loading") return '<div class="vu-sub" style="color:#ffb300">Loading saved keys...</div>';
     return '';
   }
@@ -822,7 +825,8 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
     else { var t=document.createElement("textarea"); t.value=v; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("Key copied"); }
   }
   function loadVipVault(){ if(!db||!isOwner())return;
-    db.ref("vip_key_vault").on("value",function(sn){ vaultState="ok"; vaultData = sn.val()||{}; renderVipKeys(); renderVipUsers(); },function(){ vaultState="denied"; renderVipKeys(); renderVipUsers(); }); }
+    vaultBackupLoad(); renderVipKeys(); renderVipUsers();
+    db.ref("vip_key_vault").on("value",function(sn){ vaultState="ok"; var remote=sn.val()||{}; vaultBackupLoad(); for(var k in remote) vaultData[k]=remote[k]; vaultBackupSave(); renderVipKeys(); renderVipUsers(); },function(){ vaultState="denied"; vaultBackupLoad(); renderVipKeys(); renderVipUsers(); }); }
   function renderVipKeys(val) {
     if (val) vkData = val;
     var box = $("vkList"); if (!box) return;
@@ -906,7 +910,8 @@ window.__ctHardcodedTools = (window.TOOLS && window.TOOLS.length) ? window.TOOLS
       var head = '<button type="button" class="vu-head" data-vutoggle="' + escHtml(k) + '">' +
         '<span class="vu-dot" style="background:' + st.color + '"></span>' +
         '<span style="min-width:0"><span class="vu-name">' + escHtml(r.username || k) + '</span>' +
-        '<div class="vu-sub">' + st.txt + (r.note ? " \u00b7 " + escHtml(r.note) : "") + '</div></span>' +
+        '<div class="vu-sub">' + st.txt + (r.note ? " \u00b7 " + escHtml(r.note) : "") + '</div>' +
+        (function(){ var vv=vaultData[vaultIdUser(k)]||{}; return vv.key ? '<div class="vu-sub" style="color:#00ff41;word-break:break-all;font-weight:700">Key: '+escHtml(vv.key)+'</div>' : '<div class="vu-sub" style="color:#ffb300">Key not saved \u2014 tap user, then New Key</div>'; })() + '</span>' +
         '<span class="vu-days">' + daysTxt + '</span><span class="vu-chev">' + (open ? "\u25b2" : "\u25bc") + '</span></button>';
       if (!open) return '<div class="vu-row">' + head + '</div>';
       return '<div class="vu-row">' + head + '<div class="vu-body">' +

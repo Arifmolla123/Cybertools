@@ -6,6 +6,7 @@
       localStorage.removeItem("vip_expiry");
       localStorage.removeItem("vip_user");
       localStorage.removeItem("vip_account");
+      localStorage.removeItem("ct_vip_own");
     } catch (e) {}
   }
   function checkExpiry() {
@@ -21,6 +22,23 @@
   checkExpiry();
   window.vipIsActive = checkExpiry;
   window.vipLogout = function () { clearVip(); }; /* deviceId kept on purpose */
+
+  /* Own username+key saved on this phone only, so the user can see/copy
+     them in Settings. Cleared on logout/expiry/lock via clearVip(). */
+  window.vipSaveOwn = function (username, key) {
+    try {
+      if (!key) return;
+      localStorage.setItem("ct_vip_own", JSON.stringify({
+        username: String(username || ""), key: String(key).trim().toUpperCase()
+      }));
+    } catch (e) {}
+  };
+  window.vipOwn = function () {
+    try {
+      var o = JSON.parse(localStorage.getItem("ct_vip_own") || "null");
+      return (o && o.key) ? o : null;
+    } catch (e) { return null; }
+  };
 
   window.sha256Hex = function (text) {
     var enc = new TextEncoder().encode(text);
@@ -73,12 +91,13 @@
         ". All VIP tools are now unlocked.", true);
     }
   }
-  function setUnlocked(username, expiry, celebrate) {
+  function setUnlocked(username, expiry, celebrate, key) {
     localStorage.setItem("vip_status", "active");
     localStorage.setItem("vip_expiry", new Date(expiry).toISOString());
     localStorage.setItem("vip_user", username);
     localStorage.setItem("vip_account", "1");
     localStorage.setItem("vip_last_check", String(Date.now()));
+    if (key) window.vipSaveOwn(username, key);
     if (celebrate) celebrateUnlock(expiry);
   }
 
@@ -110,13 +129,13 @@
           bound.deviceModel = window.vipDeviceModel();
           bound.lastLoginAt = Date.now();
           return ref.set(bound).then(function () {
-            setUnlocked(rec.username || username, rec.expiry, true);
+            setUnlocked(rec.username || username, rec.expiry, true, key);
             return { ok: true, expiry: rec.expiry };
           }).catch(function () {
             return { ok: false, error: "Login failed. Check internet and try again." };
           });
         }
-        setUnlocked(rec.username || username, rec.expiry, true);
+        setUnlocked(rec.username || username, rec.expiry, true, key);
         return { ok: true, expiry: rec.expiry };
       });
     }).catch(function () {
@@ -175,6 +194,7 @@
           localStorage.setItem("vip_expiry", new Date(expiry).toISOString());
           localStorage.removeItem("vip_account");
           if (nameInput) localStorage.setItem("vip_user", nameInput);
+          window.vipSaveOwn(nameInput || rec.note || "", key);
           celebrateUnlock(expiry);
           return { ok: true, expiry: expiry, days: days };
         }).catch(function () {
