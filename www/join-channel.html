@@ -28,7 +28,7 @@ body.lite .bg i,body.lite .bg b,body.lite .scan{animation:none}
 .card:before{content:"";position:absolute;top:0;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent)}
 .scan{position:absolute;left:-40%;top:0;width:38%;height:100%;background:linear-gradient(100deg,transparent,rgba(0,255,65,.07),transparent);transform:skewX(-16deg);animation:scan 4.6s ease-in-out infinite;pointer-events:none}
 @keyframes scan{0%,55%{transform:translateX(0) skewX(-16deg)}90%,100%{transform:translateX(390%) skewX(-16deg)}}
-.logo{width:86px;height:86px;margin:0 auto 16px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:2.15rem;color:#031007;background:linear-gradient(145deg,#69ff8f,var(--green) 55%,var(--green2));box-shadow:0 0 0 7px rgba(0,255,65,.07),0 14px 34px rgba(0,255,65,.25)}
+.logo{width:92px;height:92px;margin:0 auto 16px;border-radius:50%;display:block;object-fit:cover;border:3px solid var(--green);box-shadow:0 0 0 7px rgba(0,255,65,.07),0 0 26px rgba(0,255,65,.45),0 14px 34px rgba(0,255,65,.25)}
 .live{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(0,255,65,.35);background:rgba(0,255,65,.08);color:var(--green);border-radius:99px;padding:6px 13px;font-size:.68rem;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite}
 @keyframes blink{50%{opacity:.25;transform:scale(.72)}}
@@ -67,13 +67,13 @@ select{color-scheme:light}select option{background:#fff;color:#000}::selection{b
 
   <section class="card">
     <div class="scan"></div>
-    <div class="logo"><i class="fas fa-network-wired"></i></div>
+    <img class="logo" src="assets/logo.png" alt="Cyber Tools">
     <div class="live"><i></i> Live &amp; Active</div>
     <h1>Join Us</h1>
     <p class="intro">Get real-time support, software updates, and video tutorials from our official channels.</p>
 
     <div class="stack">
-      <a class="join wa" data-external="1" target="_blank" rel="noopener noreferrer" href="https://chat.whatsapp.com/Gu9rE3yaSDnCJutYOKPUME?s=cl&amp;p=a&amp;mlu=0&amp;amv=3">
+      <a class="join wa" data-external="1" target="_blank" rel="noopener noreferrer" href="https://chat.whatsapp.com/LQkIypRIiQ52m2ivBseU6f">
         <span class="icon"><i class="fab fa-whatsapp"></i></span>
         <span class="label"><b>WhatsApp Group</b><small>Chat support &amp; insider updates</small></span>
         <span class="open"><i class="fas fa-arrow-up-right-from-square"></i><span>Open app</span></span>
